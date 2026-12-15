@@ -119,7 +119,15 @@ async function main() {
         if (!tvHtml.includes('/__ytp_local/userScript.js')) {
             throw new Error('MITM /tv response missing injected /__ytp_local/userScript.js tag');
         }
-        console.log('PASS [4/4]: HTTPS MITM injects local userScript into https://www.youtube.com/tv OK');
+        console.log('PASS [4/5]: HTTPS MITM injects local userScript into https://www.youtube.com/tv OK');
+
+        // Check OTA status endpoint
+        const otaRes = await httpGet('http://127.0.0.1:18100/__ytp_local/ota-status');
+        const otaJson = JSON.parse(otaRes.body);
+        if (otaRes.status !== 200 || !otaJson.sha256 || !otaJson.manifestUrl.includes('Long23112002/youtube-premium')) {
+            throw new Error(`OTA status invalid: ${otaRes.body}`);
+        }
+        console.log(`PASS [5/5]: OTA auto-updater ready (source=${otaJson.source}, sha256=${otaJson.sha256.slice(0, 12)})`);
 
         console.log('\n🎉 ALL LOCAL VERIFICATION CHECKS PASSED!');
     } finally {

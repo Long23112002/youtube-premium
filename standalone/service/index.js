@@ -19,7 +19,7 @@ const startServer = require('./utils/cobaltProxyServer.js');
 const URL = require('url');
 const path = require('path');
 const injector = require('./utils/injector.js');
-const { getLocalUserScript } = require('./utils/localUserScript.js');
+const { getLocalUserScript, getOtaStatus, checkForOtaUpdate, startOtaAutoUpdater } = require('./utils/localUserScript.js');
 
 app.use((req, res, next) => {
     res.setHeader('Access-Control-Allow-Origin', '*');
@@ -35,6 +35,16 @@ app.get('/__ytp_local/userScript.js', (req, res) => {
     res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
     res.setHeader('Cache-Control', 'no-store');
     res.send(getLocalUserScript());
+});
+
+app.get('/__ytp_local/ota-status', (req, res) => {
+    res.json(getOtaStatus());
+});
+
+app.get('/__ytp_local/ota-check', (req, res) => {
+    checkForOtaUpdate()
+        .then(result => res.json(Object.assign({}, result, getOtaStatus())))
+        .catch(err => res.status(500).json({ error: String(err) }));
 });
 
 app.get('/tizentube/getState', (req, res) => {
@@ -215,6 +225,8 @@ app.all('*', (req, res) => {
 app.listen(PORT, '127.0.0.1', () => {
     console.log(`[YouTubePremium] Local reverse proxy listening on http://127.0.0.1:${PORT}/tv`);
 });
+
+startOtaAutoUpdater();
 
 
 if (cobaltSetup()) {

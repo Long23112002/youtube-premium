@@ -63,6 +63,18 @@ npm run deploy:tv -- 192.168.1.50
 
 Khi cập nhật phiên bản mới, chỉ cần chạy lại `npm run build` và `npm run deploy:tv -- <IP_TV>` — TV sẽ cài đè mà **không mất đăng nhập Google hay cài đặt**.
 
+### 4. Tự động cập nhật OTA từ GitHub (không cần cắm máy tính lên TV)
+
+App trên TV tự kiểm tra `ota/version.json` trên repo GitHub của bạn mỗi khi mở app (và định kỳ mỗi 6 giờ), xác thực SHA-256 trước khi lưu cache, và tự fallback về bản nhúng offline nếu mất mạng.
+
+Mỗi khi bạn sửa code trong `mods/` và muốn TV tự cập nhật:
+
+```bash
+npm run ota:publish
+```
+
+Lệnh này sẽ tự build `ota/userScript.js`, tạo `ota/version.json` kèm mã SHA-256 và push lên GitHub — TV sẽ tự nhận bản mới ở lần mở app tiếp theo.
+
 ## Cấu trúc dự án
 
 - `mods/` — Mã nguồn mod giao diện, chặn quảng cáo, SponsorBlock, logo Premium (`dist/userScript.js`).

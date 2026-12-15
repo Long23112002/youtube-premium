@@ -7,7 +7,8 @@
     "build": "bash scripts/build.sh",
     "test:local": "bash scripts/test-local.sh",
     "test:verify": "node scripts/verify-local.js",
-    "deploy:tv": "bash scripts/deploy-tv.sh"
+    "deploy:tv": "bash scripts/deploy-tv.sh",
+    "ota:publish": "bash scripts/ota-publish.sh"
   },
   "packageType": "mods",
   "websiteURL": "https://youtube.com/tv?additionalDataUrl=http%3A%2F%2Flocalhost%3A8085%2Fdial%2Fapps%2FYouTube",

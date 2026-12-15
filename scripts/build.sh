@@ -13,6 +13,25 @@ cd "$ROOT_DIR/mods"
 [ -d node_modules ] || npm install
 npm run build
 
+echo "==> Generating OTA manifest (ota/version.json + ota/userScript.js)..."
+mkdir -p "$ROOT_DIR/ota"
+cp "$ROOT_DIR/dist/userScript.js" "$ROOT_DIR/ota/userScript.js"
+node -e '
+const fs = require("fs");
+const crypto = require("crypto");
+const pkg = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+const content = fs.readFileSync(process.argv[2], "utf8");
+const hash = crypto.createHash("sha256").update(content, "utf8").digest("hex");
+const manifest = {
+  version: pkg.version || "1.0.0",
+  sha256: hash,
+  updatedAt: new Date().toISOString(),
+  url: "https://raw.githubusercontent.com/Long23112002/youtube-premium/main/ota/userScript.js"
+};
+fs.writeFileSync(process.argv[3], JSON.stringify(manifest, null, 2) + "\n", "utf8");
+console.log("[OTA] Manifest updated: v" + manifest.version + " (" + hash.slice(0, 12) + ")");
+' "$ROOT_DIR/package.json" "$ROOT_DIR/ota/userScript.js" "$ROOT_DIR/ota/version.json"
+
 echo "==> [2/4] Building service/ (DIAL fallback)..."
 cd "$ROOT_DIR/service"
 [ -d node_modules ] || npm install
