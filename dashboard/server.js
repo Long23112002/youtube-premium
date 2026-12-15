@@ -215,11 +215,19 @@ async function connectAndGetDuid(ip) {
 async function getSecurityProfiles() {
     const res = await execAsync(TIZEN_BIN, ['security-profiles', 'list']);
     const profiles = [];
-    const lines = res.stdout.split('\n');
-    for (const line of lines) {
-        const m = line.match(/^([A-Za-z0-9_.-]+)\s+(O?)\s*$/);
-        if (m && m[1] !== 'Loaded' && m[1] !== '[Profile') {
-            profiles.push({ name: m[1], active: m[2] === 'O' });
+    const lines = res.stdout.replace(/\r/g, '').split('\n');
+    let pastHeader = false;
+    for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line) continue;
+        if (line.startsWith('[Profile Name]')) {
+            pastHeader = true;
+            continue;
+        }
+        if (!pastHeader) continue;
+        const parts = line.split(/\s+/);
+        if (parts[0]) {
+            profiles.push({ name: parts[0], active: parts[1] === 'O' });
         }
     }
 
