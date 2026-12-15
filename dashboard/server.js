@@ -213,30 +213,17 @@ async function connectAndGetDuid(ip) {
 }
 
 async function getSecurityProfiles() {
-    const res = await execAsync(TIZEN_BIN, ['security-profiles', 'list']);
     const profiles = [];
-    const lines = res.stdout.replace(/\r/g, '').split('\n');
-    let pastHeader = false;
-    for (const rawLine of lines) {
-        const line = rawLine.trim();
-        if (!line) continue;
-        if (line.startsWith('[Profile Name]')) {
-            pastHeader = true;
-            continue;
-        }
-        if (!pastHeader) continue;
-        const parts = line.split(/\s+/);
-        if (parts[0]) {
-            profiles.push({ name: parts[0], active: parts[1] === 'O' });
-        }
-    }
-
     let xmlInfo = {};
     try {
         if (fs.existsSync(PROFILES_XML)) {
             const xml = fs.readFileSync(PROFILES_XML, 'utf8');
             const activeMatch = xml.match(/active="([^"]+)"/);
             xmlInfo.active = activeMatch ? activeMatch[1] : '';
+            const nameMatches = xml.matchAll(/<profile\s+name="([^"]+)"/g);
+            for (const m of nameMatches) {
+                profiles.push({ name: m[1], active: m[1] === xmlInfo.active });
+            }
             const distMatch = xml.match(/key="([^"]*distributor[^"]*\.p12)"/i);
             xmlInfo.distributorCert = distMatch ? distMatch[1] : '';
             xmlInfo.isSamsungDistributor = Boolean(
@@ -261,7 +248,7 @@ function runStreamingCommand(label, cmd, args, envExtra = {}) {
         return { ok: false, error: `Đang có tiến trình chạy: ${currentJob.label}` };
     }
 
-    broadcastLog(`\n▶ Bắt đầu: ${label}`, 'status');
+    broadcastLog(`[START] ${label}`, 'status');
     const child = spawn(cmd, args, {
         cwd: ROOT_DIR,
         env: Object.assign({}, process.env, envExtra),
@@ -282,14 +269,14 @@ function runStreamingCommand(label, cmd, args, envExtra = {}) {
     });
     child.on('close', (code) => {
         if (code === 0) {
-            broadcastLog(`✅ Hoàn tất: ${label}`, 'success');
+            broadcastLog(`[DONE] Hoàn tất: ${label}`, 'success');
         } else {
-            broadcastLog(`❌ Thất bại (${label}) — exit code ${code}`, 'error');
+            broadcastLog(`[FAIL] Thất bại (${label}) — exit code ${code}`, 'error');
         }
         currentJob = null;
     });
     child.on('error', (err) => {
-        broadcastLog(`❌ Lỗi chạy lệnh: ${err.message}`, 'error');
+        broadcastLog(`[ERROR] Lỗi chạy lệnh: ${err.message}`, 'error');
         currentJob = null;
     });
 
@@ -302,20 +289,20 @@ async function runAutoDeployPipeline(ip, profile) {
     }
 
     const targetProfile = profile || 'TV01';
-    broadcastLog(`\n🚀 BẮT ĐẦU TỰ ĐỘNG HÓA LÊN TV (${ip}) — Profile: ${targetProfile}`, 'status');
+    broadcastLog(`[DEPLOY] Bắt đầu tự động hóa lên TV (${ip}) — Profile: ${targetProfile}`, 'status');
 
     // Step 1: Connect SDB & grab DUID
     broadcastLog(`[1/3] Kết nối SDB & tự động lấy DUID từ TV ${ip}...`, 'status');
     const conn = await connectAndGetDuid(ip);
     broadcastLog(conn.logs, 'log');
     if (conn.duid) {
-        broadcastLog(`🔑 Đã lấy DUID: ${conn.duid} (đã tự copy vào Clipboard!)`, 'success');
+        broadcastLog(`[DUID] Đã lấy DUID: ${conn.duid} (đã tự copy vào Clipboard)`, 'success');
     } else {
-        broadcastLog(`⚠️ Chưa lấy được DUID (hãy kiểm tra TV đã bật Developer Mode và nhập Host PC IP chưa).`, 'warn');
+        broadcastLog(`[WARN] Chưa lấy được DUID (hãy kiểm tra TV đã bật Developer Mode và nhập Host PC IP chưa).`, 'warn');
     }
 
     if (!conn.ok) {
-        broadcastLog(`❌ Không kết nối được SDB tới ${ip}:26101. Hãy bật Developer Mode trên TV, nhập Host PC IP rồi khởi động lại TV.`, 'error');
+        broadcastLog(`[FAIL] Không kết nối được SDB tới ${ip}:26101. Hãy bật Developer Mode trên TV, nhập Host PC IP rồi khởi động lại TV.`, 'error');
         return { ok: false, error: 'SDB connection failed' };
     }
 
@@ -386,20 +373,20 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === 'GET' && reqUrl.pathname === '/api/scan') {
-        broadcastLog('🔍 Đang quét mạng Wi-Fi/LAN tìm TV Samsung...', 'status');
+        broadcastLog('[SCAN] Đang quét mạng Wi-Fi/LAN tìm TV Samsung...', 'status');
         const data = await scanLanForTvs();
-        broadcastLog(`📡 Quét xong ${data.subnet || 'LAN'}: tìm thấy ${data.tvs.length} TV Samsung.`, data.tvs.length ? 'success' : 'warn');
+        broadcastLog(`[SCAN] Quét xong ${data.subnet || 'LAN'}: tìm thấy ${data.tvs.length} TV Samsung.`, data.tvs.length ? 'success' : 'warn');
         return sendJson(res, 200, data);
     }
 
     if (req.method === 'POST' && reqUrl.pathname === '/api/tv/connect') {
         const body = await readJsonBody(req);
         if (!body.ip) return sendJson(res, 400, { ok: false, error: 'Thiếu IP TV' });
-        broadcastLog(`🔌 Đang kết nối SDB & lấy DUID của TV ${body.ip}...`, 'status');
+        broadcastLog(`[SDB] Đang kết nối SDB & lấy DUID của TV ${body.ip}...`, 'status');
         const result = await connectAndGetDuid(body.ip.trim());
         broadcastLog(result.logs, 'log');
         if (result.duid) {
-            broadcastLog(`🔑 DUID: ${result.duid} (đã copy sẵn vào Clipboard!)`, 'success');
+            broadcastLog(`[DUID] ${result.duid} (đã copy sẵn vào Clipboard)`, 'success');
         }
         return sendJson(res, 200, result);
     }
@@ -413,7 +400,7 @@ const server = http.createServer(async (req, res) => {
                 p.on('close', resolve);
                 p.on('error', resolve);
             });
-            broadcastLog(`📋 Đã copy DUID (${body.duid}) vào Clipboard. Mở Certificate Manager — bạn chỉ cần Cmd+V vào ô DUID!`, 'success');
+            broadcastLog(`[CERT] Đã copy DUID (${body.duid}) vào Clipboard. Mở Certificate Manager — bấm Cmd+V vào ô DUID.`, 'success');
         }
         spawn('open', [CERT_MGR_APP], { detached: true, stdio: 'ignore' }).unref();
         return sendJson(res, 200, { ok: true });
@@ -439,7 +426,7 @@ const server = http.createServer(async (req, res) => {
         }
 
         if (action === 'test-chrome') {
-            broadcastLog('🖥️ Mở Google Chrome chế độ Samsung TV qua local proxy (127.0.0.1:8101)...', 'status');
+            broadcastLog('[CHROME] Mở Google Chrome chế độ Samsung TV qua local proxy (127.0.0.1:8101)...', 'status');
             const cmd = `
 if ! lsof -i :8101 >/dev/null 2>&1; then
   nohup bash scripts/test-local.sh >/tmp/ytp-local-proxy.log 2>&1 &
