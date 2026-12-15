@@ -26,6 +26,18 @@
 
 ## Hướng dẫn sử dụng nhanh
 
+### 0. Mở giao diện Control Center (Khuyên dùng — Tự động quét Wi-Fi & cài TV)
+
+```bash
+npm run ui
+```
+
+Tự động mở trình duyệt tại `http://127.0.0.1:8188`:
+- Tự quét mạng Wi-Fi tìm tất cả TV Samsung đang bật.
+- Hiển thị sẵn **Host PC IP** của máy Mac (1 click copy để nhập vào Developer Mode trên TV).
+- 1 click **Kết nối SDB & Lấy DUID** (tự copy DUID vào Clipboard).
+- 1 click **Add DUID (Mở Certificate Manager)**, **Tự động Build & Cài lên TV**, **Test trên Chrome**, và **Publish OTA lên GitHub**.
+
 ### 1. Test trực tiếp trên máy tính trước khi đẩy lên TV
 
 ```bash

@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "description": "Standalone ad-free YouTube Premium app for Samsung Tizen TV (hardened local proxy + bundled mods).",
   "scripts": {
+    "ui": "node dashboard/server.js",
     "build": "bash scripts/build.sh",
     "test:local": "bash scripts/test-local.sh",
     "test:verify": "node scripts/verify-local.js",
