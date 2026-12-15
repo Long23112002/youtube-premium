@@ -1,0 +1,12 @@
+packets/
+node_modules/
+*.wgt
+dist/
+.sign
+package-lock.json
+
+.local-test/
+release/
+standalone/.wgt-stage/
+web-cli_Tizen_SDK_10.0_usa_macos-64.bin
+.vscode/
