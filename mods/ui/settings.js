@@ -1,10 +1,48 @@
 import { configRead } from '../config.js';
-import { showModal, buttonItem, overlayPanelItemListRenderer, scrollPaneRenderer, overlayMessageRenderer, QrCodeRenderer } from './ytUI.js';
-import qrcode from 'qrcode-npm';
+import { showModal, buttonItem, overlayPanelItemListRenderer } from './ytUI.js';
 import { t } from 'i18next';
 import resolveCommand from '../resolveCommand.js';
 
-const qrcodes = {};
+function getThemeOptions() {
+    return [
+        {
+            name: t('settings.options.uiSettings.options.theme.options.default'),
+            key: 'routeColor',
+            value: '#0f0f0f'
+        },
+        {
+            name: t('settings.options.uiSettings.options.theme.options.oledBlack'),
+            key: 'routeColor',
+            value: '#000000'
+        },
+        {
+            name: t('settings.options.uiSettings.options.theme.options.midnightSlate'),
+            key: 'routeColor',
+            value: '#0f172a'
+        },
+        {
+            name: t('settings.options.uiSettings.options.theme.options.warmCinema'),
+            key: 'routeColor',
+            value: '#14100d'
+        }
+    ];
+}
+
+export function openThemeSettings() {
+    const options = getThemeOptions();
+    const current = (configRead('routeColor') || '#0f0f0f').toLowerCase();
+    const selectedIndex = Math.max(0, options.findIndex(o => o.value === current));
+    optionShow({
+        options,
+        selectedIndex,
+        update: false,
+        menuId: 'tt-theme-settings',
+        menuHeader: {
+            title: t('settings.options.uiSettings.options.theme.title'),
+            subtitle: t('settings.options.uiSettings.options.theme.subtitle')
+        }
+    }, false);
+}
 
 export default function modernUI(update, parameters) {
     const settings = [
@@ -293,11 +331,11 @@ export default function modernUI(update, parameters) {
                             icon: 'CLEAR_COOKIES',
                             value: 'enableMPButton'
                         },
-                        {
+                        window.h5vcc && window.h5vcc.tizentube ? {
                             name: t('settings.options.videoPlayer.options.patching.options.swapMPWithPIP'),
                             icon: 'CLEAR_COOKIES',
                             value: 'enableSwapMPWithPIP'
-                        }
+                        } : null
                     ]
                 },
                 {
@@ -391,6 +429,17 @@ export default function modernUI(update, parameters) {
                 subtitle: t('settings.options.uiSettings.subtitle')
             },
             options: [
+                {
+                    name: t('settings.options.uiSettings.options.theme.title'),
+                    icon: 'LENS_BLUE',
+                    value: null,
+                    menuId: 'tt-theme-settings',
+                    menuHeader: {
+                        title: t('settings.options.uiSettings.options.theme.title'),
+                        subtitle: t('settings.options.uiSettings.options.theme.subtitle')
+                    },
+                    options: getThemeOptions()
+                },
                 {
                     name: t('settings.options.uiSettings.options.hideWatchedVideos.title'),
                     icon: 'VISIBILITY_OFF',

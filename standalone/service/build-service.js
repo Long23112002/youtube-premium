@@ -1,39 +1,83 @@
 const ncc = require('@vercel/ncc');
+const crypto = require('crypto');
+const zlib = require('zlib');
 const fs = require('fs');
 const path = require('path');
 const { XMLParser, XMLBuilder } = require('fast-xml-parser');
 
+function patchNodeFetch(code) {
+    let urlPatchCount = 0;
+    const parseUrlPatchRe = /if\s*\(\/\^\[a-zA-Z\]\[a-zA-Z\\d\+\\-\.\]\*:\/i?\.exec\(([a-zA-Z0-9_$]+)\)\)\s*(?:\{\s*\1\s*=\s*new\s+[a-zA-Z0-9_$]+\(\1\)\.toString\(\);?\s*\}|\1\s*=\s*new\s+[a-zA-Z0-9_$]+\(\1\)\.toString\(\);?)/g;
+    let patched = code.replace(parseUrlPatchRe, () => {
+        urlPatchCount += 1;
+        return '';
+    });
+
+    if (urlPatchCount === 0) {
+        throw new Error('[build-service] Failed to apply node-fetch parseURL patch on minified bundle');
+    }
+
+    let maxHeaderPatchCount = 0;
+    const maxHeaderPatchRe = /(Object\.assign\(\{\},\s*[a-zA-Z0-9_$]+,\s*\{\s*method:\s*[a-zA-Z0-9_$]+\.method,)(?=\s*headers:\s*exportNodeCompatibleHeaders\()/;
+    patched = patched.replace(maxHeaderPatchRe, (match) => {
+        maxHeaderPatchCount += 1;
+        return `${match}maxHeaderSize:5*1024*1024,`;
+    });
+
+    if (maxHeaderPatchCount === 0) {
+        throw new Error('[build-service] Failed to apply node-fetch maxHeaderSize patch on minified bundle');
+    }
+
+    console.log(`[build-service] Applied node-fetch patches (parseURL=${urlPatchCount}, maxHeaderSize=${maxHeaderPatchCount})`);
+    return patched;
+}
+
 async function build() {
     const userScriptSrc = path.join(__dirname, '../../dist/userScript.js');
+    const rootPkgPath = path.join(__dirname, '../../package.json');
     const bundledModuleDest = path.join(__dirname, 'transpiled/utils/bundledUserScript.js');
+
+    let appVersion = '1.0.0';
+    try {
+        if (fs.existsSync(rootPkgPath)) {
+            appVersion = JSON.parse(fs.readFileSync(rootPkgPath, 'utf8')).version || '1.0.0';
+        }
+    } catch (e) {
+        // Fallback to 1.0.0
+    }
+
     if (fs.existsSync(userScriptSrc)) {
         const scriptContent = fs.readFileSync(userScriptSrc, 'utf8');
+        const scriptHash = crypto.createHash('sha256').update(scriptContent, 'utf8').digest('hex');
+        const gzipped = zlib.gzipSync(Buffer.from(scriptContent, 'utf8'), { level: 9 });
+        const bundledPayload = {
+            gzipBase64: gzipped.toString('base64'),
+            sha256: scriptHash,
+            version: appVersion,
+            builtAt: new Date().toISOString()
+        };
         fs.writeFileSync(
             bundledModuleDest,
-            `module.exports = ${JSON.stringify(scriptContent)};\n`,
+            `module.exports = ${JSON.stringify(bundledPayload)};\n`,
             'utf8'
         );
-        console.log(`[build-service] Bundled local userScript.js (${(scriptContent.length / 1024).toFixed(1)} KB)`);
+        console.log(`[build-service] Bundled local userScript.js (${(scriptContent.length / 1024).toFixed(1)} KB raw -> ${(gzipped.length / 1024).toFixed(1)} KB gz, sha256=${scriptHash.slice(0, 12)})`);
     } else {
         console.warn('[build-service] Warning: ../../dist/userScript.js not found. Build mods/ first!');
     }
 
     const { code } = await ncc(path.join(__dirname, 'transpiled/index.js'), {
-        minify: false
+        minify: true
     });
 
-    const fixedCode = code.replace(
-        /if\s*\(\/.*?\/i?\.exec\(urlStr\)\)\s*\{\s*urlStr\s*=\s*new\s+URL\(urlStr\)\.toString\(\);\s*\}/g,
-        ''
-    ).replace(
-        /(method:\s*request\.method,)/,
-        "$1 maxHeaderSize: 5*1024*1024,"
-    );
+    const fixedCode = patchNodeFetch(code);
 
     const outDir = path.join(__dirname, 'dist');
     if (!fs.existsSync(outDir)) fs.mkdirSync(outDir);
 
-    fs.writeFileSync(path.join(outDir, 'index.js'), fixedCode);
+    const outFile = path.join(outDir, 'index.js');
+    fs.writeFileSync(outFile, fixedCode);
+    console.log(`[build-service] Built minified service bundle: ${(Buffer.byteLength(fixedCode, 'utf8') / 1024).toFixed(1)} KB`);
 
     fs.rmSync(path.join(__dirname, 'transpiled'), { recursive: true, force: true });
 }
@@ -96,4 +140,9 @@ if (process.argv[2] === 'remove-cobalt-flags') {
     const configXml = fs.readFileSync(path.join(__dirname, '../config.xml'), 'utf8');
     fs.writeFileSync(path.join(__dirname, '../config.xml.bak'), configXml);
     fs.writeFileSync(path.join(__dirname, '../config.xml'), configXml.replace('http://127.0.0.2:8101', 'http://tizentube:8101'));
-} else build();
+} else {
+    build().catch((err) => {
+        console.error(err);
+        process.exit(1);
+    });
+}

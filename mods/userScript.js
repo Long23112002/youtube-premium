@@ -2,7 +2,6 @@ import initPatches from "./features/standaloneUserscript.js";
 if (window.location.hostname === 'localhost') {
     initPatches();
 }
-import "./features/userAgentSpoofing.js";
 import "whatwg-fetch";
 import "core-js/proposals/object-getownpropertydescriptors";
 
@@ -23,6 +22,5 @@ import "./features/videoQueuing.js";
 import "./features/enableFeatures.js";
 import "./ui/customUI.js";
 import "./ui/customGuideAction.js";
-import "./features/autoFrameRate.js";
 import "./ui/clock.js";
 import "./ui/premiumLogo.js";

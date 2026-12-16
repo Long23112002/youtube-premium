@@ -31,10 +31,18 @@ export default {
             ],
         }),
         terser({
-            ecma: '5',
+            ecma: 5,
             mangle: true,
+            compress: {
+                passes: 2,
+                drop_debugger: true,
+            },
+            format: {
+                comments: false,
+            },
         }),
         replace({
+            preventAssignment: true,
             '\uFFFF': '\u0000',
         })
     ]

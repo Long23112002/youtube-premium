@@ -10,35 +10,72 @@
 
 - **Chạy độc lập 100% (Standalone `.wgt`):** Không cần cài TizenBrew hay chạy máy tính kèm theo.
 - **Đăng nhập tài khoản Google đầy đủ:** Chạy trực tiếp trên YouTube TV (Cobalt engine), giữ nguyên kênh đăng ký, lịch sử xem, playlist và hỗ trợ phát **1080p / 4K HDR**.
-- **Chặn quảng cáo & SponsorBlock:** Tự động chặn quảng cáo video/banner, bỏ qua đoạn tài trợ, hỗ trợ DeArrow, chỉnh tốc độ phát và tùy biến giao diện.
+- **Chặn quảng cáo & SponsorBlock:** Tự động chặn quảng cáo video/banner, bỏ qua đoạn tài trợ, hỗ trợ DeArrow, chỉnh tốc độ phát, tắt màn hình khi nghe nhạc (`Screen Off`) và tùy biến giao diện.
 - **Logo YouTube Premium & giao diện sạch:** Đổi logo header thành **YouTube Premium**, gỡ bỏ các mục donate/mạng xã hội và bộ check update ngoài.
+- **Gói ứng dụng siêu nhẹ & khởi động nhanh:**
+  - `dist/userScript.js` & `ota/userScript.js`: **~350 KB** raw (**~107 KB** gzip + `ETag`/`304 Not Modified`, giảm **48%** raw / **84%** băng thông).
+  - `standalone/service/dist/index.js`: **~1.51 MB** (giảm **67%** so với bản 4.57 MB trước đây).
+  - `release/YouTubePremium.wgt`: **~734 KB** (giảm **~81%** so với bản ~3.8 MB trước đây).
 - **Proxy service được gia cố chống crash:**
   - Tái sử dụng `tls.Server` và `http.Server` (khắc phục rò rỉ RAM trên TV).
-  - Cache chứng chỉ host xuống bộ nhớ TV giúp khởi động nhanh.
+  - Cache chứng chỉ host xuống bộ nhớ TV giúp khởi động nhanh (~100 ms warm-boot).
   - Đóng gói sẵn `userScript.js` cục bộ trong app (không phụ thuộc `cdn.jsdelivr.net`).
   - Xử lý đầy đủ lỗi socket, timeout và Keep-Alive.
 
-## Yêu cầu môi trường (macOS / Linux)
+## Yêu cầu môi trường (Windows 10/11, macOS, Linux)
 
-- **Node.js** `>= 18`
-- **Tizen SDK CLI** đã cài tại `~/tizen-studio` (có `tizen`, `sdb`, và `Samsung Certificate Extension`)
-- **Samsung Certificate Profile** đã tạo trong Certificate Manager (mặc định dùng profile `TV01`, có thể đổi qua biến `TIZEN_PROFILE`)
+- **Hệ điều hành:** **Windows 10 / 11 (64-bit)**, **macOS**, hoặc **Linux** (toàn bộ CLI & Control Center chạy thuần Node.js, không cần `bash` hay `unzip`).
+- **Node.js** `>= 18` (LTS)
+- **Tizen Studio CLI** + **Samsung Certificate Extension** (chỉ bắt buộc khi đóng gói `.wgt` có chữ ký và cài lên TV Samsung thật; có thể chạy Test Local & `npm run build:mods` ngay mà không cần Tizen Studio):
+  - **Windows:** `C:\tizen-studio` (hoặc `%USERPROFILE%\tizen-studio`, `D:\tizen-studio`)
+  - **macOS / Linux:** `~/tizen-studio` (hoặc đặt biến môi trường `TIZEN_STUDIO_DIR`)
+- **Samsung Certificate Profile** gồm đủ `author.p12` và `distributor.p12` (đã thêm DUID của TV Samsung trong **Certificate Manager**; mặc định tự nhận profile đang `active` trong `profiles.xml`, có thể chỉ định qua biến `TIZEN_PROFILE`).
 
-## Hướng dẫn sử dụng nhanh
+> **Lưu ý bảo mật:** Không bao giờ chia sẻ hoặc commit các tệp chứng chỉ riêng (`*.p12`, `*.pri`, `*.crt`, `*.key`) lên Git. Samsung yêu cầu bạn tự đăng nhập tài khoản Samsung miễn phí và dán **DUID của TV** trong **Certificate Manager**.
 
-### 0. Mở giao diện Control Center (Khuyên dùng — Tự động quét Wi-Fi & cài TV)
+## Cài đặt nhanh trên Windows (1-Click)
+
+1. **Cập nhật mã nguồn mới nhất:**
+   ```bat
+   git pull
+   ```
+2. **Chạy cài đặt tự động 1-Click:** Nhấn đúp chuột vào file **`setup-windows.bat`** ở thư mục gốc dự án (hoặc chạy `npm run setup:win`). Script sẽ tự động:
+   - Kiểm tra & cài **Node.js LTS (>= 18)** qua `winget` (nếu thiếu) và làm mới `PATH`.
+   - Kiểm tra & tải/cài **Tizen Studio Web CLI** vào `C:\tizen-studio`, sau đó chạy `node scripts/install-tizen-cert.js` để tự cài **Certificate Manager**, **Samsung Certificate Extension**, **TV Extensions** và **SDB**.
+   - Cài đặt thư viện trong `mods/`, `service/`, `standalone/service/`.
+   - Kiểm tra **Samsung Certificate Profile** và hướng dẫn tạo chứng chỉ nếu chưa có.
+   - Build sẵn gói test cục bộ (`npm run build:mods` + `standalone/service`) và khởi động **Local Control Center** tại `http://127.0.0.1:8188`.
+   - *(Hỗ trợ các cờ tùy chọn cho PowerShell: `-SkipTizen`, `-SkipBuild`, `-NoLaunch`, `-CertOnly`.)*
+3. **Các lần mở sau:** Chỉ cần nhấn đúp chuột vào **`start-windows.bat`** để mở ngay **Local Control Center** (`http://127.0.0.1:8188`).
+
+### Lấy DUID TV & Tạo Samsung Certificate Profile (Windows / macOS / Linux)
+
+1. Trên **Samsung Smart TV**: mở mục **Apps** → nhập `12345` trên điều khiển để bật **Developer Mode** → nhập **Host PC IP** hiển thị trên Control Center → khởi động lại TV.
+2. Trong **Control Center** (`http://127.0.0.1:8188`):
+   - Bấm **Quét Wi-Fi tìm TV** (hoặc nhập IP TV) → bấm **Kết nối SDB & Lấy DUID** (DUID tự động copy vào Clipboard).
+   - Nếu máy chưa có Certificate Manager / Samsung Certificate Extension, bấm **Cài Samsung Cert Ext** (hoặc chạy `npm run cert:install`).
+   - Bấm **Mở Certificate Manager** (đã tự copy DUID sẵn để dán bằng `Ctrl+V` trên Windows / `Cmd+V` trên macOS):
+     1. Bấm dấu **(+)** → chọn **Samsung** *(không chọn Tizen)*.
+     2. Chọn loại thiết bị **TV** → đặt tên Profile (ví dụ: `TV01`).
+     3. Tạo **Author Certificate** bằng tài khoản Samsung miễn phí.
+     4. Ở bước **Distributor Certificate**, dán **DUID của TV** vừa lấy → hoàn tất.
+3. Quay lại Control Center → bấm **Làm mới** (trạng thái chuyển sang **Sẵn sàng**) → bấm **Tự động Build & Cài lên TV**.
+
+## Hướng dẫn sử dụng nhanh (CLI & Control Center)
+
+### 0. Mở giao diện Control Center (Khuyên dùng — Đa nền tảng)
 
 ```bash
 npm run ui
+# Hoặc trên Windows: nhấn đúp start-windows.bat
 ```
 
 Tự động mở trình duyệt tại `http://127.0.0.1:8188`:
-- Tự quét mạng Wi-Fi tìm tất cả TV Samsung đang bật.
-- Hiển thị sẵn **Host PC IP** của máy Mac (1 click copy để nhập vào Developer Mode trên TV).
-- 1 click **Kết nối SDB & Lấy DUID** (tự copy DUID vào Clipboard).
-- 1 click **Add DUID (Mở Certificate Manager)**, **Tự động Build & Cài lên TV**, **Test trên Chrome**, và **Publish OTA lên GitHub**.
+- Card **Môi trường & Chứng chỉ Samsung**: hiển thị trạng thái OS, Node, Tizen CLI, SDB, Certificate Manager, Samsung Cert Profile, gói `.wgt` (đã ký / chưa ký) và nút 1-click **Cài Samsung Cert Ext**, **Mở Certificate Manager**, **Mở Package Manager**.
+- Tự quét mạng Wi-Fi tìm tất cả TV Samsung đang bật và hiển thị sẵn **Host PC IP** của máy tính (tự lọc bỏ adapter ảo WSL/Hyper-V/Docker/VPN).
+- 1 click **Bật/Dừng Local Proxy (`:8100`)**, **Test trên Chrome (chế độ TV)**, **Build Mods nhanh**, **Build .wgt**, **Kết nối SDB & Lấy DUID**, **Tự động Build & Cài lên TV**, và **Publish OTA lên GitHub**.
 
-### 1. Test trực tiếp trên máy tính trước khi đẩy lên TV
+### 1. Test trực tiếp trên máy tính trước khi đẩy lên TV (Không cần Tizen Studio)
 
 ```bash
 # Chạy server test local (HTTP proxy :8100 & Cobalt MITM proxy :8101)
@@ -47,24 +84,37 @@ npm run test:local
 
 Sau đó mở trình duyệt:
 - Mở nhanh: `http://127.0.0.1:8100/tv`
-- Hoặc mở Chrome mô phỏng TV Samsung qua proxy `127.0.0.1:8101` (lệnh in sẵn trong Terminal khi chạy `npm run test:local`).
+- Hoặc mở Chrome / Edge mô phỏng TV Samsung qua proxy `127.0.0.1:8101` (lệnh phù hợp Windows/macOS/Linux được in sẵn trong Terminal, hoặc bấm nút **Test trên Chrome** trong Control Center).
 
 Chạy bài kiểm tra tự động (smoke test):
 ```bash
 npm run test:verify
 ```
 
-### 2. Build & đóng gói file `.wgt`
+### 2. Build mods nhanh & đóng gói file `.wgt`
 
 ```bash
+# Build nhanh chỉ mods + đồng bộ ota/ (khoảng 3-4 giây, KHÔNG cần Tizen Studio)
+npm run build:mods
+
+# Build đầy đủ + đóng gói & xác thực chữ ký release/YouTubePremium.wgt
 npm run build
 ```
 
-File đầu ra: `release/YouTubePremium.wgt` (đã ký sẵn bằng Samsung Certificate Profile).
+File đầu ra: `release/YouTubePremium.wgt` (~734 KB, đã xác thực đủ `author-signature.xml` + `signature1.xml` từ Samsung Certificate Profile).
+
+Kiểm tra hoặc cài bổ sung Samsung Certificate Extension qua CLI:
+```bash
+# Kiểm tra trạng thái (chỉ đọc)
+node scripts/install-tizen-cert.js --check
+
+# Cài đặt tự động Certificate Manager + Samsung Certificate Extension + TV Extensions
+npm run cert:install
+```
 
 ### 3. Cài đặt / Cập nhật trực tiếp lên TV Samsung
 
-1. Bật **Developer Mode** trên Samsung Smart TV và nhập IP máy Mac vào mục **Host PC IP**, sau đó khởi động lại TV.
+1. Bật **Developer Mode** trên Samsung Smart TV và nhập IP máy tính vào mục **Host PC IP**, sau đó khởi động lại TV.
 2. Chạy lệnh (cùng mạng Wi-Fi/LAN với TV):
 
 ```bash
@@ -85,14 +135,20 @@ Mỗi khi bạn sửa code trong `mods/` và muốn TV tự cập nhật:
 npm run ota:publish
 ```
 
-Lệnh này sẽ tự build `ota/userScript.js`, tạo `ota/version.json` kèm mã SHA-256 và push lên GitHub — TV sẽ tự nhận bản mới ở lần mở app tiếp theo.
+Lệnh này chạy `npm run build:mods` để cập nhật `ota/userScript.js` (~350 KB) + `ota/version.json` kèm mã SHA-256 và push lên nhánh `main` — TV sẽ tự nhận bản mới ở lần mở app tiếp theo.
 
 ## Cấu trúc dự án
 
-- `mods/` — Mã nguồn mod giao diện, chặn quảng cáo, SponsorBlock, logo Premium (`dist/userScript.js`).
-- `standalone/` — Cấu hình Tizen TV (`config.xml`), màn hình chờ (`index.html`), icon (`icon.png`, `icon_16b9.png`), và background proxy service (`standalone/service/`).
+- `setup-windows.bat` & `start-windows.bat` — Bộ khởi chạy 1-Click trên Windows (cài đặt môi trường & mở Control Center).
+- `dashboard/` — Local Control Center (`server.js`, `index.html`) chạy đa nền tảng tại `http://127.0.0.1:8188`.
+- `mods/` — Mã nguồn mod giao diện, chặn quảng cáo, SponsorBlock, Screen Off, logo Premium (`dist/userScript.js`).
+- `standalone/` — Cấu hình Tizen TV (`config.xml`), màn hình chờ (`index.html`), icon tối ưu (`icon.png`, `icon_16b9.png`), và background proxy service (`standalone/service/`).
 - `service/` — Dịch vụ DIAL hỗ trợ cast cho các đời TV không dùng Cobalt.
-- `scripts/` — Bộ script tự động build (`build.sh`), test local (`test-local.sh`, `verify-local.js`), và deploy TV (`deploy-tv.sh`).
+- `scripts/` — Bộ công cụ Node.js & PowerShell đa nền tảng:
+  - `scripts/lib/tizen-env.js` — Tự phát hiện Tizen Studio / Certificate / Chrome / mạng LAN trên Windows, macOS, Linux.
+  - `scripts/setup-windows.ps1` — Script PowerShell cài đặt 1-Click cho Windows 10/11 (tương thích PS 5.1 & PS 7+).
+  - `scripts/install-tizen-cert.js` — Cài đặt & kiểm tra Samsung Certificate Extension / Certificate Manager / TV Extensions.
+  - `scripts/build.js`, `scripts/deploy-tv.js`, `scripts/test-local.js`, `scripts/verify-local.js`, `scripts/ota-publish.js`.
 
 ## Ghi nhận
 

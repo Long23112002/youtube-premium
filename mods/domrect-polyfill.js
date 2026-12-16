@@ -4,6 +4,8 @@
 //
 
 (function (global) {
+	if (typeof global.DOMRect !== 'undefined') return;
+
 	function number(v) {
 		return v === undefined ? 0 : Number(v);
 	}

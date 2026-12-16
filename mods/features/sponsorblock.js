@@ -59,6 +59,7 @@ class SponsorBlockHandler {
   active = true;
 
   attachVideoTimeout = null;
+  buildOverlayTimeout = null;
   nextSkipTimeout = null;
   sliderInterval = null;
 
@@ -87,12 +88,33 @@ class SponsorBlockHandler {
       'music_offtopic',
       'poi_highlight'
     ];
-    const resp = await fetch(
-      `${sponsorblockAPI}/skipSegments/${videoHash}?categories=${encodeURIComponent(
-        JSON.stringify(categories)
-      )}`
-    );
-    const results = await resp.json();
+    let resp;
+    try {
+      resp = await fetch(
+        `${sponsorblockAPI}/skipSegments/${videoHash}?categories=${encodeURIComponent(
+          JSON.stringify(categories)
+        )}`
+      );
+    } catch (err) {
+      console.warn(this.videoID, 'SponsorBlock fetch failed:', err);
+      return;
+    }
+
+    if (!this.active || !resp.ok) {
+      return;
+    }
+
+    let results;
+    try {
+      results = await resp.json();
+    } catch (err) {
+      console.warn(this.videoID, 'SponsorBlock JSON parse failed:', err);
+      return;
+    }
+
+    if (!this.active || !Array.isArray(results)) {
+      return;
+    }
 
     const result = results.find((v) => v.videoID === this.videoID);
     console.info(this.videoID, 'Got it:', result);
@@ -107,14 +129,17 @@ class SponsorBlockHandler {
     this.skippableCategories = this.getSkippableCategories();
 
     this.scheduleSkipHandler = () => {
-      const slider = document.querySelector('div[idomkey="slider"]');
-      const sliderRect = slider?.getBoundingClientRect();
-      const isOldUI = !document.querySelector('div[idomkey="Metadata-Section"]');
-      if (isOldUI && sliderRect) {
-        this.segmentsoverlay.style.setProperty('top', `${sliderRect.top}px`, 'important');
+      if (!this.active) return;
+      if (this.segmentsoverlay) {
+        const slider = document.querySelector('div[idomkey="slider"]');
+        const sliderRect = slider?.getBoundingClientRect();
+        const isOldUI = !document.querySelector('div[idomkey="Metadata-Section"]');
+        if (isOldUI && sliderRect) {
+          this.segmentsoverlay.style.setProperty('top', `${sliderRect.top}px`, 'important');
+        }
       }
       this.scheduleSkip();
-    }
+    };
     this.durationChangeHandler = () => this.buildOverlay();
 
     this.attachVideo();
@@ -153,6 +178,7 @@ class SponsorBlockHandler {
   attachVideo() {
     clearTimeout(this.attachVideoTimeout);
     this.attachVideoTimeout = null;
+    if (!this.active) return;
 
     this.video = document.querySelector('video');
     if (!this.video) {
@@ -170,6 +196,11 @@ class SponsorBlockHandler {
   }
 
   buildOverlay() {
+    clearTimeout(this.buildOverlayTimeout);
+    this.buildOverlayTimeout = null;
+
+    if (!this.active) return;
+
     if (this.segmentsoverlay) {
       console.info('Overlay already built');
       return;
@@ -182,7 +213,10 @@ class SponsorBlockHandler {
 
     const videoDuration = this.video.duration;
     const slider = document.querySelector('div[idomkey="slider"]');
-    if (!slider) return setTimeout(() => this.buildOverlay(), 100);
+    if (!slider) {
+      this.buildOverlayTimeout = setTimeout(() => this.buildOverlay(), 100);
+      return;
+    }
 
     this.segmentsoverlay = document.createElement('div');
 
@@ -231,9 +265,10 @@ class SponsorBlockHandler {
           }
         }
 
-        if (document.querySelector('ytlr-progress-bar').getAttribute('hybridnavfocusable') === 'false') {
+        const progressBar = document.querySelector('ytlr-progress-bar');
+        if (progressBar && progressBar.getAttribute('hybridnavfocusable') === 'false') {
           this.segmentsoverlay.style.setProperty('display', 'none', 'important');
-        } else {
+        } else if (progressBar) {
           this.segmentsoverlay.style.setProperty('display', 'block', 'important');
         }
       });
@@ -273,7 +308,9 @@ class SponsorBlockHandler {
     const nextSegments = this.segments.filter(
       (seg) =>
         seg.segment[0] > this.video.currentTime - 0.3 &&
-        seg.segment[1] > this.video.currentTime - 0.3
+        seg.segment[1] > this.video.currentTime - 0.3 &&
+        this.skippableCategories.includes(seg.category) &&
+        !this.manualSkippableCategories.includes(seg.category)
     );
     nextSegments.sort((s1, s2) => s1.segment[0] - s2.segment[0]);
 
@@ -284,17 +321,19 @@ class SponsorBlockHandler {
 
     const [segment] = nextSegments;
     const [start, end] = segment.segment;
+    const playbackRate = this.video.playbackRate > 0 ? this.video.playbackRate : 1;
+    const delayMs = Math.max(0, ((start - this.video.currentTime) / playbackRate) * 1000);
     console.info(
       this.videoID,
       'Scheduling skip of',
       segment,
       'in',
-      start - this.video.currentTime
+      delayMs / 1000
     );
 
     this.nextSkipTimeout = setTimeout(() => {
-      if (this.video.paused) {
-        console.info(this.videoID, 'Currently paused, ignoring...');
+      if (!this.active || !this.video || this.video.paused) {
+        console.info(this.videoID, 'Currently paused or inactive, ignoring...');
         return;
       }
       if (!this.skippableCategories.includes(segment.category)) {
@@ -338,11 +377,11 @@ class SponsorBlockHandler {
           showToast('SponsorBlock', t('sponsorblock.toasts.skipping', { segment: skipName }));
         }
         if (this.video.duration - end < 1) {
-          this.video.currentTime = end - 1;
+          this.video.currentTime = Math.max(0, end - 1);
         } else this.video.currentTime = end;
         this.scheduleSkip();
       }
-    }, (start - this.video.currentTime) * 1000);
+    }, delayMs);
   }
 
   destroy() {
@@ -358,6 +397,11 @@ class SponsorBlockHandler {
     if (this.attachVideoTimeout) {
       clearTimeout(this.attachVideoTimeout);
       this.attachVideoTimeout = null;
+    }
+
+    if (this.buildOverlayTimeout) {
+      clearTimeout(this.buildOverlayTimeout);
+      this.buildOverlayTimeout = null;
     }
 
     if (this.sliderInterval) {
@@ -385,6 +429,7 @@ class SponsorBlockHandler {
       );
     }
 
+    this.segments = null;
     this.skippedCategories.clear();
   }
 }
@@ -401,11 +446,23 @@ window.addEventListener(
   'hashchange',
   () => {
     const newURL = new URL(location.hash.substring(1), location.href);
-    // A hack, but it works, so...
-    const videoID = newURL.search.replace('?v=', '').split('&')[0];
+    const vMatch = newURL.search.match(/[?&]v=([^&]+)/);
+    const videoID = (newURL.searchParams && newURL.searchParams.get('v')) || (vMatch ? vMatch[1] : '');
+
+    if (!videoID) {
+      if (window.sponsorblock) {
+        try {
+          window.sponsorblock.destroy();
+        } catch (err) {
+          console.warn('window.sponsorblock.destroy() failed!', err);
+        }
+        window.sponsorblock = null;
+      }
+      return;
+    }
+
     const needsReload =
-      videoID &&
-      (!window.sponsorblock || window.sponsorblock.videoID != videoID);
+      !window.sponsorblock || window.sponsorblock.videoID != videoID;
 
     console.info(
       'hashchange',
@@ -427,7 +484,7 @@ window.addEventListener(
 
       if (configRead('enableSponsorBlock')) {
         window.sponsorblock = new SponsorBlockHandler(videoID);
-        window.sponsorblock.init();
+        window.sponsorblock.init().catch(() => {});
       } else {
         console.info('SponsorBlock disabled, not loading');
       }

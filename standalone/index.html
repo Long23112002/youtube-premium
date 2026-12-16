@@ -1,6 +1,9 @@
 <!DOCTYPE html>
+<html lang="vi">
 
 <head>
+    <meta charset="UTF-8">
+    <title>YouTube Premium</title>
     <style>
         @keyframes indeterminate-bar {
             0% {
@@ -19,11 +22,39 @@
             }
         }
 
+        html,
+        body {
+            background-color: #0f0f0f;
+            color: #ffffff;
+            font-family: Roboto, "Noto Sans CJK ZH-HK", "Noto Sans Thai", Arial, Helvetica, sans-serif;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            width: 100vw;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        .brand-title {
+            color: #ffffff;
+            font-size: 76px;
+            font-weight: 700;
+            letter-spacing: -1px;
+            margin: 0;
+        }
+
+        .brand-accent {
+            color: #e5c158;
+            font-weight: 500;
+        }
+
         .progress-container {
             position: relative;
-            width: 300px;
+            width: 340px;
             height: 4px;
-            margin-top: 40px;
+            margin-top: 36px;
             background-color: rgba(255, 0, 0, 0.25);
             border-radius: 2px;
             overflow: hidden;
@@ -34,77 +65,269 @@
             top: 0;
             left: 0;
             height: 100%;
-            background-color: #FF0000;
+            background-color: #ff0000;
             animation: indeterminate-bar 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
         }
+
+        .status-text {
+            margin-top: 22px;
+            font-size: 24px;
+            color: #aaaaaa;
+            min-height: 32px;
+            text-align: center;
+        }
+
+        .error-panel {
+            display: none;
+            margin-top: 28px;
+            padding: 24px 32px;
+            border-radius: 12px;
+            background: #1c1c1c;
+            border: 1px solid #333333;
+            text-align: center;
+            max-width: 720px;
+        }
+
+        .error-panel.visible {
+            display: block;
+        }
+
+        .error-message {
+            font-size: 22px;
+            color: #ff8a80;
+            margin: 0 0 20px 0;
+            line-height: 1.4;
+        }
+
+        .btn-row {
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+        }
+
+        .tv-btn {
+            font-size: 22px;
+            padding: 12px 28px;
+            border-radius: 8px;
+            border: 2px solid transparent;
+            background: #2c2c2c;
+            color: #ffffff;
+            cursor: pointer;
+            outline: none;
+        }
+
+        .tv-btn.primary {
+            background: #cc0000;
+        }
+
+        .tv-btn:focus {
+            border-color: #ffffff;
+            transform: scale(1.04);
+        }
     </style>
-    <script>
-        "use strict";
-        tizen.tvinputdevice.registerKey("ColorF0Red");
-        tizen.tvinputdevice.registerKey("ColorF1Green");
-        tizen.tvinputdevice.registerKey("ColorF2Yellow");
-        tizen.tvinputdevice.registerKey("ColorF3Blue");
-
-        const keys = [
-            "MediaPlayPause",
-            "MediaPlay",
-            "MediaPause",
-            "MediaStop",
-            "MediaFastForward",
-            "MediaRewind",
-            "MediaTrackNext",
-            "MediaTrackPrevious"
-        ];
-
-        for (let i = 0; i < keys.length; i++) {
-            tizen.tvinputdevice.registerKey(keys[i]);
-        }
-
-        const pkgId = tizen.application.getCurrentApplication().appInfo.packageId;
-
-        const serviceId = pkgId + ".StandaloneService";
-
-        function useInjectorOrProxy() {
-            const data = tizen.application.getCurrentApplication().getRequestedAppControl().appControl.data;
-            let args;
-            try {
-                const parsedData = JSON.parse(data[0].value[0]);
-                args = parsedData.args;
-            } catch (e) {
-                // Do nothing.
-            }
-            fetch('http://localhost:8100/tizentube/getState')
-                .then(r => r.json())
-                .then(res => {
-                    if (res.canConnectToDaemon && !res.isConnecting) {
-                        fetch(`http://localhost:8100/tizentube/debugger${args ? `?${args}` : ''}`);
-                        tizen.application.getCurrentApplication().exit();
-                    } else if (!res.canConnectToDaemon) location.href = `http://localhost:8100/tv?additionalDataUrl=http%3A%2F%2Flocalhost%3A8100%2Fdial%2Fapps%2FYouTube${args ? `&${args}` : ''}`
-                }).catch(() => window.location.reload());
-        }
-
-        tizen.application.launchAppControl(
-            new tizen.ApplicationControl("http://tizen.org/appcontrol/operation/service"),
-            serviceId,
-            function () {
-                useInjectorOrProxy();
-            },
-            function (e) {
-                alert("Launch Service failed: " + e.message);
-            }
-        );
-    </script>
 </head>
 
-<body
-    style="background-color: #0f0f0f; display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100vh; margin: 0;">
-    <h1
-        style="color: #FFFFFF; font-size: 80px; font-family: Roboto,Noto Sans CJK ZH-HK,Noto Sans Thai,Arial,Helvetica,sans-serif; margin: 0;">
-        YouTube Premium
-    </h1>
-    <div class="progress-container">
+<body>
+    <h1 class="brand-title">YouTube <span class="brand-accent">Premium</span></h1>
+    <div id="progress" class="progress-container">
         <div class="progress-bar"></div>
     </div>
+    <div id="status-text" class="status-text">Starting background service...</div>
+    <div id="error-panel" class="error-panel" role="alert">
+        <p id="error-message" class="error-message"></p>
+        <div class="btn-row">
+            <button id="retry-btn" class="tv-btn primary" type="button">Retry</button>
+            <button id="fallback-btn" class="tv-btn" type="button">Open TV Proxy</button>
+        </div>
+    </div>
+
+    <script>
+        "use strict";
+
+        (function () {
+            var PROXY_ORIGIN = "http://localhost:8100";
+            var DIAL_DATA_URL = encodeURIComponent("http://localhost:8095/dial/apps/YouTube");
+            var BACKOFF_MS = [150, 300, 600, 1200];
+            var MAX_ATTEMPTS = 24;
+
+            var statusEl = document.getElementById("status-text");
+            var progressEl = document.getElementById("progress");
+            var errorPanelEl = document.getElementById("error-panel");
+            var errorMsgEl = document.getElementById("error-message");
+            var retryBtn = document.getElementById("retry-btn");
+            var fallbackBtn = document.getElementById("fallback-btn");
+
+            var launchArgs = "";
+            var serviceId = "";
+            var attempt = 0;
+            var pollTimer = null;
+
+            function setStatus(msg) {
+                if (statusEl) statusEl.textContent = msg;
+            }
+
+            function showError(msg) {
+                if (pollTimer) {
+                    clearTimeout(pollTimer);
+                    pollTimer = null;
+                }
+                if (progressEl) progressEl.style.display = "none";
+                setStatus("Unable to connect");
+                if (errorMsgEl) errorMsgEl.textContent = msg;
+                if (errorPanelEl) errorPanelEl.className = "error-panel visible";
+                if (retryBtn) retryBtn.focus();
+            }
+
+            function hideError() {
+                if (progressEl) progressEl.style.display = "block";
+                if (errorPanelEl) errorPanelEl.className = "error-panel";
+            }
+
+            function registerRemoteKeys() {
+                if (typeof tizen === "undefined" || !tizen.tvinputdevice) return;
+                var keys = [
+                    "ColorF0Red",
+                    "ColorF1Green",
+                    "ColorF2Yellow",
+                    "ColorF3Blue",
+                    "MediaPlayPause",
+                    "MediaPlay",
+                    "MediaPause",
+                    "MediaStop",
+                    "MediaFastForward",
+                    "MediaRewind",
+                    "MediaTrackNext",
+                    "MediaTrackPrevious"
+                ];
+                for (var i = 0; i < keys.length; i++) {
+                    try {
+                        tizen.tvinputdevice.registerKey(keys[i]);
+                    } catch (e) {
+                        // Ignore unsupported keys on specific TV models
+                    }
+                }
+            }
+
+            function readLaunchArgs() {
+                try {
+                    var data = tizen.application.getCurrentApplication().getRequestedAppControl().appControl.data;
+                    if (data && data.length > 0 && data[0].value && data[0].value.length > 0) {
+                        var parsed = JSON.parse(data[0].value[0]);
+                        if (parsed && parsed.args) {
+                            launchArgs = String(parsed.args);
+                        }
+                    }
+                } catch (e) {
+                    // No app control args
+                }
+            }
+
+            function navigateToProxyTv() {
+                var target = PROXY_ORIGIN + "/tv?additionalDataUrl=" + DIAL_DATA_URL + (launchArgs ? "&" + launchArgs : "");
+                window.location.href = target;
+            }
+
+            function exitAppSafe() {
+                try {
+                    tizen.application.getCurrentApplication().exit();
+                } catch (e) {
+                    // Ignore outside Tizen runtime
+                }
+            }
+
+            function scheduleNextPoll(reason) {
+                attempt += 1;
+                if (attempt > MAX_ATTEMPTS) {
+                    showError(reason || "Local proxy service did not respond in time.");
+                    return;
+                }
+                var delay = BACKOFF_MS[Math.min(attempt - 1, BACKOFF_MS.length - 1)];
+                setStatus("Waiting for local proxy... (" + attempt + "/" + MAX_ATTEMPTS + ")");
+                pollTimer = setTimeout(checkProxyState, delay);
+            }
+
+            function checkProxyState() {
+                fetch(PROXY_ORIGIN + "/tizentube/getState", { cache: "no-store" })
+                    .then(function (r) {
+                        if (!r.ok) throw new Error("HTTP " + r.status);
+                        return r.json();
+                    })
+                    .then(function (res) {
+                        if (res && res.canConnectToDaemon && !res.isConnecting) {
+                            setStatus("Launching debugger session...");
+                            var debugUrl = PROXY_ORIGIN + "/tizentube/debugger" + (launchArgs ? "?" + launchArgs : "");
+                            var exited = false;
+                            var doExit = function () {
+                                if (exited) return;
+                                exited = true;
+                                exitAppSafe();
+                            };
+                            fetch(debugUrl, { cache: "no-store" }).then(doExit, doExit);
+                            setTimeout(doExit, 800);
+                        } else if (res && res.canConnectToDaemon && res.isConnecting) {
+                            scheduleNextPoll("Debugger connection is still starting...");
+                        } else {
+                            setStatus("Loading YouTube Premium...");
+                            navigateToProxyTv();
+                        }
+                    })
+                    .catch(function (err) {
+                        scheduleNextPoll("Proxy service error: " + (err && err.message ? err.message : "connection refused"));
+                    });
+            }
+
+            function startBootSequence() {
+                hideError();
+                attempt = 0;
+                setStatus("Starting background service...");
+
+                if (typeof tizen === "undefined" || !tizen.application) {
+                    checkProxyState();
+                    return;
+                }
+
+                try {
+                    var pkgId = tizen.application.getCurrentApplication().appInfo.packageId;
+                    serviceId = pkgId + ".StandaloneService";
+                    tizen.application.launchAppControl(
+                        new tizen.ApplicationControl("http://tizen.org/appcontrol/operation/service"),
+                        serviceId,
+                        function () {
+                            setStatus("Connecting to local proxy...");
+                            checkProxyState();
+                        },
+                        function (e) {
+                            // Service may already be running; still attempt polling before failing
+                            setStatus("Checking local proxy...");
+                            checkProxyState();
+                            if (e && e.message) {
+                                console.warn("Launch Service warning:", e.message);
+                            }
+                        }
+                    );
+                } catch (e) {
+                    showError("Launch Service failed: " + (e && e.message ? e.message : String(e)));
+                }
+            }
+
+            if (retryBtn) {
+                retryBtn.addEventListener("click", startBootSequence);
+            }
+            if (fallbackBtn) {
+                fallbackBtn.addEventListener("click", navigateToProxyTv);
+            }
+            document.addEventListener("keydown", function (ev) {
+                if (errorPanelEl && errorPanelEl.className.indexOf("visible") !== -1) {
+                    if (ev.keyCode === 37 && retryBtn) retryBtn.focus();
+                    if (ev.keyCode === 39 && fallbackBtn) fallbackBtn.focus();
+                }
+            });
+
+            registerRemoteKeys();
+            readLaunchArgs();
+            startBootSequence();
+        })();
+    </script>
 </body>
 
 </html>

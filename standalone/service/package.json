@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "build": "babel . --out-dir transpiled --copy-files && node build-service.js"
+    "build": "babel index.js --out-file transpiled/index.js && babel utils --out-dir transpiled/utils && node build-service.js"
   },
   "keywords": [],
   "author": "",
@@ -12,10 +12,9 @@
   "type": "commonjs",
   "dependencies": {
     "adbhost": "^0.0.2",
-    "chrome-remote-interface": "^0.25.7",
-    "express": "^4.22.2",
     "node-fetch": "^2.7.0",
-    "node-forge": "^1.4.0"
+    "node-forge": "^1.4.0",
+    "ws": "^3.3.3"
   },
   "devDependencies": {
     "@babel/cli": "^8.0.4",

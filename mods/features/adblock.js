@@ -1,5 +1,4 @@
 import { configRead } from '../config.js';
-import Chapters from '../ui/chapters.js';
 import resolveCommand from '../resolveCommand.js';
 import { timelyAction, longPressData, MenuServiceItemRenderer, ShelfRenderer, TileRenderer, ButtonRenderer } from '../ui/ytUI.js';
 import { findFeedbackToken } from '../utils/innerTubeCalls.js';
@@ -16,6 +15,12 @@ import { t } from 'i18next';
  * Seems like for now dropping just the adPlacements is enough for YouTube TV
  */
 const origParse = JSON.parse;
+const origStringify = JSON.stringify;
+
+function fastClone(value) {
+  return origParse(origStringify(value));
+}
+
 function patchYouTubeLogo(obj, depth) {
   if (!obj || typeof obj !== 'object' || depth > 6) return;
   if (obj.iconType === 'YOUTUBE_LOGO' || obj.iconType === 'YOUTUBE_LOGO_DARK') {
@@ -32,8 +37,9 @@ function patchYouTubeLogo(obj, depth) {
 
 JSON.parse = function () {
   const r = origParse.apply(this, arguments);
+  if (!r || typeof r !== 'object') return r;
   try {
-    if (r && r.header) {
+    if (r.header) {
       patchYouTubeLogo(r.header, 0);
     }
     if (r?.contents?.tvBrowseRenderer?.header) {
@@ -41,11 +47,6 @@ JSON.parse = function () {
     }
     const adBlockEnabled = configRead('enableAdBlock');
     const signinReminderEnabled = configRead('enableSigninReminder');
-
-    if (r?.playbackContext?.contentPlaybackContext) {
-      // Handle inline playback without ads
-      console.log(r.playbackContext.contentPlaybackContext);
-    }
 
     if (r.adPlacements && adBlockEnabled) {
       r.adPlacements = [];
@@ -65,14 +66,23 @@ JSON.parse = function () {
       r.paidContentOverlay = null;
     }
 
-    if (r?.streamingData?.adaptiveFormats && configRead('preferredVideoCodec') !== 'any') {
+    if (r?.streamingData?.adaptiveFormats) {
       const preferredCodec = configRead('preferredVideoCodec');
-      const hasPreferredCodec = r.streamingData.adaptiveFormats.find(format => format.mimeType.includes(preferredCodec));
-      if (hasPreferredCodec) {
-        r.streamingData.adaptiveFormats = r.streamingData.adaptiveFormats.filter(format => {
-          if (format.mimeType.startsWith('audio/')) return true;
-          return format.mimeType.includes(preferredCodec);
-        });
+      if (preferredCodec && preferredCodec !== 'any') {
+        const matchesCodec = (mimeType) => {
+          if (!mimeType) return false;
+          if (preferredCodec === 'vp9') {
+            return mimeType.includes('vp9') || mimeType.includes('vp09');
+          }
+          return mimeType.includes(preferredCodec);
+        };
+        const hasPreferredCodec = r.streamingData.adaptiveFormats.some(format => matchesCodec(format?.mimeType));
+        if (hasPreferredCodec) {
+          r.streamingData.adaptiveFormats = r.streamingData.adaptiveFormats.filter(format => {
+            if (format?.mimeType?.startsWith('audio/')) return true;
+            return matchesCodec(format?.mimeType);
+          });
+        }
       }
     }
 
@@ -199,7 +209,7 @@ JSON.parse = function () {
           );
       }
       processShelves(r.contents.singleColumnWatchNextResults.pivot.sectionListRenderer.contents, false);
-      if (window.queuedVideos.videos.length > 0) {
+      if (window.queuedVideos?.videos?.length > 0) {
         const queuedVideosClone = window.queuedVideos.videos.slice();
         queuedVideosClone.unshift(TileRenderer(
           t('player.queue.clear'),
@@ -208,12 +218,17 @@ JSON.parse = function () {
               action: 'CLEAR_QUEUE'
             }
           }));
+        const lastVideoId = window.queuedVideos.lastVideoId;
+        const lastIndex = lastVideoId
+          ? queuedVideosClone.findIndex(v =>
+              v.tileRenderer?.contentId === lastVideoId ||
+              v.lockupViewModel?.contentId === lastVideoId
+            )
+          : -1;
         r.contents.singleColumnWatchNextResults.pivot.sectionListRenderer.contents.unshift(ShelfRenderer(
           t('player.queue.title'),
           queuedVideosClone,
-          queuedVideosClone.findIndex(v => v.contentId === window.queuedVideos.lastVideoId) !== -1 ?
-            queuedVideosClone.findIndex(v => v.contentId === window.queuedVideos.lastVideoId)
-            : 0
+          lastIndex !== -1 ? lastIndex : 0
         ));
       }
     }
@@ -342,14 +357,22 @@ JSON.parse = function () {
 
 // Fix playback issues
 
-const origStringify = JSON.stringify;
 JSON.stringify = function (value, replacer, space) {
-  if (value?.playbackContext?.contentPlaybackContext) {
-    const copiedValue = JSON.parse(origStringify(value));
-    if (!copiedValue.playbackContext.contentPlaybackContext.isInlinePlaybackNoAd) {
-      copiedValue.playbackContext.contentPlaybackContext.isInlinePlaybackNoAd = true;
-      return origStringify.call(this, copiedValue, replacer, space);
-    }
+  if (
+    value &&
+    typeof value === 'object' &&
+    value.playbackContext &&
+    value.playbackContext.contentPlaybackContext &&
+    !value.playbackContext.contentPlaybackContext.isInlinePlaybackNoAd
+  ) {
+    const copiedValue = Object.assign({}, value, {
+      playbackContext: Object.assign({}, value.playbackContext, {
+        contentPlaybackContext: Object.assign({}, value.playbackContext.contentPlaybackContext, {
+          isInlinePlaybackNoAd: true
+        })
+      })
+    });
+    return origStringify.call(this, copiedValue, replacer, space);
   }
   return origStringify.call(this, value, replacer, space);
 };
@@ -366,11 +389,17 @@ for (const key in window._yttv) {
 
 
 function processShelves(shelves, shouldAddPreviews = true) {
-  for (const shelve of shelves) {
+  const disableEnlarge = configRead('disableEnlargingThumbnails');
+  const enableShrink = configRead('enableShrinkingThumbnails');
+  const shortsEnabled = configRead('enableShorts');
+
+  for (let i = 0; i < shelves.length; i++) {
+    const shelve = shelves[i];
     if (shelve.shelfRenderer) {
       if (!shelve.shelfRenderer.tvhtml5Style) shelve.shelfRenderer.tvhtml5Style = { effects: {} };
-      if (configRead('disableEnlargingThumbnails')) shelve.shelfRenderer.tvhtml5Style.effects.enlarge = false;
-      if (configRead('enableShrinkingThumbnails')) shelve.shelfRenderer.tvhtml5Style.effects.shrink = true;
+      if (!shelve.shelfRenderer.tvhtml5Style.effects) shelve.shelfRenderer.tvhtml5Style.effects = {};
+      if (disableEnlarge) shelve.shelfRenderer.tvhtml5Style.effects.enlarge = false;
+      if (enableShrink) shelve.shelfRenderer.tvhtml5Style.effects.shrink = true;
       if (!shelve.shelfRenderer.content?.horizontalListRenderer?.items) continue;
       deArrowify(shelve.shelfRenderer.content.horizontalListRenderer.items);
       hqify(shelve.shelfRenderer.content.horizontalListRenderer.items);
@@ -379,15 +408,17 @@ function processShelves(shelves, shouldAddPreviews = true) {
         addPreviews(shelve.shelfRenderer.content.horizontalListRenderer.items);
       }
       shelve.shelfRenderer.content.horizontalListRenderer.items = hideVideo(shelve.shelfRenderer.content.horizontalListRenderer.items);
-      if (!configRead('enableShorts')) {
+      if (!shortsEnabled) {
         if (shelve.shelfRenderer.tvhtml5ShelfRendererType === 'TVHTML5_SHELF_RENDERER_TYPE_SHORTS') {
-          shelves.splice(shelves.indexOf(shelve), 1);
+          shelves.splice(i, 1);
+          i--;
           continue;
         }
-        shelve.shelfRenderer.content.horizontalListRenderer.items = shelve.shelfRenderer.content.horizontalListRenderer.items.filter(item => item.tileRenderer?.tvhtml5ShelfRendererType !== 'TVHTML5_TILE_RENDERER_TYPE_SHORTS');
-        shelve.shelfRenderer.content.horizontalListRenderer.items = shelve.shelfRenderer.content.horizontalListRenderer.items.filter(item => item.lockupViewModel?.contentType !== 'LOCKUP_CONTENT_TYPE_SHORT');
-
-        shelve.shelfRenderer.content.horizontalListRenderer.items = shelve.shelfRenderer.content.horizontalListRenderer.items.filter(item => !item.tileRenderer?.onSelectCommand?.reelWatchEndpoint);
+        shelve.shelfRenderer.content.horizontalListRenderer.items = shelve.shelfRenderer.content.horizontalListRenderer.items.filter(item =>
+          item.tileRenderer?.tvhtml5ShelfRendererType !== 'TVHTML5_TILE_RENDERER_TYPE_SHORTS' &&
+          item.lockupViewModel?.contentType !== 'LOCKUP_CONTENT_TYPE_SHORT' &&
+          !item.tileRenderer?.onSelectCommand?.reelWatchEndpoint
+        );
       }
     }
   }
@@ -398,9 +429,10 @@ function addPreviews(items) {
   for (const item of items) {
     if (item.tileRenderer) {
       const watchEndpoint = item.tileRenderer.onSelectCommand;
-      const copiedEndpoint = JSON.parse(JSON.stringify(watchEndpoint));
+      if (!watchEndpoint) continue;
       if (item.tileRenderer?.onFocusCommand?.playbackEndpoint) continue;
       if (item.tileRenderer?.onFocusCommand?.commandExecutorCommand) continue;
+      const copiedEndpoint = fastClone(watchEndpoint);
       item.tileRenderer.onFocusCommand = {
         startInlinePlaybackCommand: {
           blockAdoption: true,
@@ -418,10 +450,14 @@ function addPreviews(items) {
 }
 
 function deArrowify(items) {
-  for (const item of items) {
+  const adBlockEnabled = configRead('enableAdBlock');
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i];
     if (item.adSlotRenderer) {
-      const index = items.indexOf(item);
-      items.splice(index, 1);
+      if (adBlockEnabled) {
+        items.splice(i, 1);
+        i--;
+      }
       continue;
     }
     if (!item.tileRenderer && item.lockupViewModel) continue;
@@ -493,7 +529,7 @@ function addLongPress(items) {
     if (item?.tileRenderer?.style !== 'TILE_STYLE_YTLR_DEFAULT' && item?.lockupViewModel?.contentType !== 'LOCKUP_CONTENT_TYPE_VIDEO') continue;
     if (item?.tileRenderer?.onLongPressCommand?.showMenuCommand?.menu?.menuRenderer?.items
       || item?.lockupViewModel?.rendererContext?.commandContext?.onLongPress?.innertubeCommand?.showMenuCommand?.menu?.menuRenderer?.items) {
-      const copiedItem = JSON.parse(JSON.stringify(item));
+      const copiedItem = fastClone(item);
       const button = MenuServiceItemRenderer(t('videoMenu.addToQueue'), {
         clickTrackingParams: null,
         playlistEditEndpoint: {
@@ -515,7 +551,7 @@ function addLongPress(items) {
       !item.lockupViewModel?.contentImage?.thumbnailViewModel?.image?.sources) continue;
     if (!item?.tileRenderer?.onSelectCommand?.watchEndpoint &&
       !item?.lockupViewModel?.rendererContext?.commandContext?.onTap?.innertubeCommand?.watchEndpoint) continue;
-    const copiedItem = JSON.parse(JSON.stringify(item));
+    const copiedItem = fastClone(item);
     const subtitleNode = copiedItem?.tileRenderer ? copiedItem.tileRenderer.metadata?.tileMetadataRenderer?.lines?.[0]?.lineRenderer?.items?.[0]?.lineItemRenderer?.text :
       copiedItem.lockupViewModel.metadata?.lockupMetadataViewModel?.metadata?.contentMetadataViewModel?.metadataRows?.[0]?.metadataParts?.[0]?.text?.content
     ;
@@ -594,19 +630,23 @@ function feedbackMenuItems(panel) {
 }
 
 function hideVideo(items) {
+  if (!configRead('enableHideWatchedVideos')) return items;
+  const pages = configRead('hideWatchedVideosPages');
+  if (!pages || !pages.length) return items;
+  const hash = location.hash.substring(1);
+  const pageName = hash === '/' ? 'home' : hash.startsWith('/search') ? 'search' : hash.split('?')[1]?.split('&')[0]?.split('=')[1]?.replace('FE', '')?.replace('topics_', '') ?? '';
+  if (!pages.includes(pageName)) return items;
+  const threshold = configRead('hideWatchedVideosThreshold');
+
   return items.filter(item => {
-    if (!item.tileRenderer) return true;
-    const progressBar = item?.tileRenderer ? item.tileRenderer.header?.tileHeaderRenderer?.thumbnailOverlays?.find(overlay => overlay.thumbnailOverlayResumePlaybackRenderer)?.thumbnailOverlayResumePlaybackRenderer
-    : item.lockupViewModel?.contentImage?.thumbnailViewModel?.overlays?.find(overlay => overlay.thumbnailBottomOverlayViewModel?.progressBar)?.thumbnailBottomOverlayViewModel?.progressBar. thumbnailOverlayProgressBarViewModel;
+    if (!item.tileRenderer && !item.lockupViewModel) return true;
+    const progressBar = item.tileRenderer
+      ? item.tileRenderer.header?.tileHeaderRenderer?.thumbnailOverlays?.find(overlay => overlay.thumbnailOverlayResumePlaybackRenderer)?.thumbnailOverlayResumePlaybackRenderer
+      : item.lockupViewModel?.contentImage?.thumbnailViewModel?.overlays?.find(overlay => overlay.thumbnailBottomOverlayViewModel?.progressBar)?.thumbnailBottomOverlayViewModel?.progressBar?.thumbnailOverlayProgressBarViewModel;
     if (!progressBar) return true;
-    const pages = configRead('hideWatchedVideosPages');
-    if (!pages.length) return true;
-    const hash = location.hash.substring(1);
-    const pageName = hash === '/' ? 'home' : hash.startsWith('/search') ? 'search' : hash.split('?')[1]?.split('&')[0]?.split('=')[1]?.replace('FE', '')?.replace('topics_', '') ?? '';
-    if (!pages.includes(pageName)) return true;
 
     const percentWatched = (progressBar?.percentDurationWatched ||
       progressBar?.startPercent || 0);
-    return percentWatched <= configRead('hideWatchedVideosThreshold');
+    return percentWatched <= threshold;
   });
 }

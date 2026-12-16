@@ -1,14 +1,23 @@
+function getLocalHost() {
+    return (typeof window !== 'undefined' && window.location && window.location.host)
+        ? window.location.host
+        : 'localhost:8099';
+}
+
 function redirectUrl(originalUrl) {
     if (!originalUrl) return originalUrl;
 
     try {
-        if (typeof originalUrl === 'string' && originalUrl.startsWith('//')) originalUrl = originalUrl.replace('//', 'https://')
+        if (typeof originalUrl === 'string' && originalUrl.startsWith('//')) {
+            originalUrl = originalUrl.replace('//', 'https://');
+        }
         const url = new URL(originalUrl, window.location.origin);
         const hostname = url.hostname;
+        const localHost = getLocalHost();
 
         if (hostname === 'youtube.com' || hostname === 'www.youtube.com') {
             url.protocol = 'http:';
-            url.host = 'localhost:8099';
+            url.host = localHost;
             return url.toString();
         }
 
@@ -16,13 +25,35 @@ function redirectUrl(originalUrl) {
             || hostname.endsWith('gstatic.com') || hostname.endsWith('.google.com')
             || hostname.endsWith('.googleapis.com') || hostname.endsWith('googleusercontent.com')
             || hostname.endsWith('.ggpht.com')) {
-            return 'http://localhost:8099/cors-bypass/' + url.toString();
+            return 'http://' + localHost + '/cors-bypass/' + url.toString();
         }
     } catch (e) {
         console.error('Failed to parse URL during interception:', e);
     }
 
     return originalUrl;
+}
+
+function patchSrcDescriptor(proto) {
+    const originalDesc = Object.getOwnPropertyDescriptor(proto, 'src');
+    const setAttr = Element.prototype.setAttribute;
+    Object.defineProperty(proto, 'src', {
+        configurable: true,
+        enumerable: true,
+        get: originalDesc && originalDesc.get
+            ? originalDesc.get
+            : function () {
+                return this.getAttribute('src') || '';
+            },
+        set: function (value) {
+            const redirected = redirectUrl(value);
+            if (originalDesc && originalDesc.set) {
+                originalDesc.set.call(this, redirected);
+            } else {
+                setAttr.call(this, 'src', redirected);
+            }
+        }
+    });
 }
 
 export default function () {
@@ -52,10 +83,8 @@ export default function () {
                     };
 
                     if (input.body && !input.bodyUsed) {
-                        const requestClone = input.clone();
                         return input.clone().arrayBuffer().then(function (buffer) {
                             modifiedOptions.body = buffer;
-
                             return originalFetch(targetUrl, modifiedOptions);
                         });
                     }
@@ -63,10 +92,11 @@ export default function () {
                     return originalFetch(targetUrl, modifiedOptions);
                 }
 
-                input = new Request(targetUrl, input);
+                const redirectedRequest = new Request(targetUrl, input);
+                return originalFetch.call(this, redirectedRequest, init);
             }
 
-            return originalFetch.apply(this, [targetUrl, init]);
+            return originalFetch.call(this, targetUrl, init);
         };
     }
 
@@ -81,27 +111,19 @@ export default function () {
             async = true;
         }
 
-        return originalOpen.apply(this, [method, redirectedUrl, async, user, password]);
+        if (arguments.length > 3) {
+            return originalOpen.call(this, method, redirectedUrl, async, user, password);
+        }
+        return originalOpen.call(this, method, redirectedUrl, async);
     };
 
     if (navigator.sendBeacon) {
         const originalSendBeacon = navigator.sendBeacon;
         navigator.sendBeacon = function (url, data) {
-            console.log("Beacon data:", data);
-            return originalSendBeacon.apply(this, [redirectUrl(url), data]);
+            return originalSendBeacon.call(this, redirectUrl(url), data);
         };
     }
 
-    Object.defineProperty(HTMLImageElement.prototype, 'src', {
-        set: function(value) {
-            const descriptor = Object.getOwnPropertyDescriptor(Element.prototype, 'setAttribute');
-            descriptor.value.call(this, 'src', redirectUrl(value));
-        }
-    });
-    Object.defineProperty(HTMLScriptElement.prototype, 'src', {
-        set: function(value) {
-            const descriptor = Object.getOwnPropertyDescriptor(Element.prototype, 'setAttribute');
-            descriptor.value.call(this, 'src', redirectUrl(value));
-        }
-    });
+    patchSrcDescriptor(HTMLImageElement.prototype);
+    patchSrcDescriptor(HTMLScriptElement.prototype);
 }

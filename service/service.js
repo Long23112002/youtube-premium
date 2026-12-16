@@ -14,6 +14,19 @@ const corsOptions = {
 app.use(cors(corsOptions));
 
 const PORT = global.isTizenTube ? 8095 : 8085;
+const APP_SUFFIX = 'YouTubePremium';
+
+function getCapabilitySafe(key, fallback) {
+    try {
+        if (typeof tizen !== 'undefined' && tizen.systeminfo && typeof tizen.systeminfo.getCapability === 'function') {
+            return tizen.systeminfo.getCapability(key) || fallback;
+        }
+    } catch (e) {
+        // ignore
+    }
+    return fallback;
+}
+
 const apps = {
     "YouTube": {
         name: "YouTube",
@@ -22,6 +35,7 @@ const apps = {
         pid: null,
         additionalData: {},
         launch(launchData) {
+            if (typeof tizen === 'undefined' || !tizen.application) return;
             const tbPackageId = tizen.application.getAppInfo().packageId;
             tizen.application.launchAppControl(
                 new tizen.ApplicationControl(
@@ -32,66 +46,72 @@ const apps = {
                     [
                         new tizen.ApplicationControlData("module", [JSON.stringify(
                             {
-                                moduleName: '@foxreis/tizentube',
-                                moduleType: 'npm',
-                                args: launchData
+                                moduleName: 'YouTubePremium',
+                                moduleType: 'standalone',
+                                args: launchData || ''
                             }
                         )])
                     ]
-                ), `${tbPackageId}.${global.isTizenTube ? 'TizenTubeStandalone' : 'TizenBrewStandalone'}`);
+                ), `${tbPackageId}.${APP_SUFFIX}`);
         }
     }
 };
+
+const modelName = getCapabilitySafe('http://tizen.org/system/model_name', 'Samsung TV');
+const tizenId = getCapabilitySafe('http://tizen.org/system/tizenid', 'youtubepremium-tv');
 
 const dialServer = new dial.Server({
     expressApp: app,
     port: PORT,
     prefix: "/dial",
-    manufacturer: 'Reis Can',
-    modelName: 'TizenBrew',
-    friendlyName: `TizenTube (${tizen.systeminfo.getCapability('http://tizen.org/system/model_name')})`,
-    uuid: uuid.v5(tizen.systeminfo.getCapability('http://tizen.org/system/tizenid'), '4bcbc514-bdd6-4163-8215-316526fd1d9b'),
+    manufacturer: 'YouTubePremium',
+    modelName: 'YouTubePremium',
+    friendlyName: `YouTube Premium (${modelName})`,
+    uuid: uuid.v5(tizenId, '4bcbc514-bdd6-4163-8215-316526fd1d9b'),
     delegate: {
         getApp(appName) {
             return apps[appName];
         },
         launchApp(appName, launchData, callback) {
             console.log(`Got request to launch ${appName} with launch data: ${launchData}`);
-            const app = apps[appName];
-            if (app) {
-                const parsedData = launchData.split('&').reduce((acc, cur) => {
-                    const parts = cur.split('=');
-                    const key = parts[0];
-                    const value = parts[1];
-                
-                    if (typeof value !== 'undefined') {
-                        acc[key] = value;
-                    } else {
-                        acc[key] = '';
-                    }
-                
-                    return acc;
-                }, {});
-                
-                if (parsedData.yumi) {
-                    app.additionalData = parsedData;
-                    app.state = "running"
-                    callback("");
-                    return;
-                }
-                app.pid = "run";
-                app.state = "starting";
-                app.launch(launchData);
-                app.state = "running";
+            const targetApp = apps[appName];
+            if (!targetApp) {
+                callback("");
+                return;
             }
-            callback(app.pid);
+            const rawData = String(launchData || '');
+            const parsedData = rawData ? rawData.split('&').reduce((acc, cur) => {
+                const parts = cur.split('=');
+                const key = parts[0];
+                const value = parts[1];
+
+                if (typeof value !== 'undefined') {
+                    acc[key] = value;
+                } else {
+                    acc[key] = '';
+                }
+
+                return acc;
+            }, {}) : {};
+
+            if (parsedData.yumi) {
+                targetApp.additionalData = parsedData;
+                targetApp.state = "running";
+                callback("");
+                return;
+            }
+            targetApp.pid = "run";
+            targetApp.state = "starting";
+            targetApp.launch(rawData);
+            targetApp.state = "running";
+            callback(targetApp.pid);
         },
         stopApp(appName, pid, callback) {
             console.log(`Got request to stop ${appName} with pid: ${pid}`);
-            const app = apps[appName];
-            if (app && app.pid === pid) {
-                app.pid = null;
-                app.state = "stopped";
+            const targetApp = apps[appName];
+            if (targetApp && targetApp.pid === pid) {
+                targetApp.pid = null;
+                targetApp.state = "stopped";
                 callback(true);
             } else {
                 callback(false);
@@ -100,17 +120,21 @@ const dialServer = new dial.Server({
     }
 });
 
-
 setInterval(() => {
-    tizen.application.getAppsContext((appsContext) => {
-        const tbPackageId = tizen.application.getAppInfo().packageId;
-        const app = appsContext.find(app => app.appId === `${tbPackageId}.${global.isTizenTube ? 'TizenTubeStandalone' : 'TizenBrewStandalone'}`);
-        if (!app) {
-            apps["YouTube"].state = "stopped";
-            apps["YouTube"].pid = null;
-            apps["YouTube"].additionalData = {};
-        }
-    });
+    if (typeof tizen === 'undefined' || !tizen.application) return;
+    try {
+        tizen.application.getAppsContext((appsContext) => {
+            const tbPackageId = tizen.application.getAppInfo().packageId;
+            const running = appsContext.find(a => a.appId === `${tbPackageId}.${APP_SUFFIX}`);
+            if (!running) {
+                apps["YouTube"].state = "stopped";
+                apps["YouTube"].pid = null;
+                apps["YouTube"].additionalData = {};
+            }
+        }, () => {});
+    } catch (e) {
+        // ignore
+    }
 }, 5000);
 
 app.listen(PORT, () => {

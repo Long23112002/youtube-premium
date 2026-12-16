@@ -98,6 +98,7 @@ class CaptionStyleHandler {
         if (!savedStyle) return;
         if (!this.#player) {
             console.info(`${LOG_PREFIX} no player, not applying subtitle styles`);
+            return;
         }
 
         const settings = this.#player?.getSubtitlesUserSettings?.();

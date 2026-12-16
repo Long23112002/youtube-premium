@@ -3,36 +3,45 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="ytp-token" content="__YTP_TOKEN__" />
   <title>YouTube Premium — Samsung TV Control Center</title>
   <style>
     :root {
-      --bg: #0c0c0e;
-      --surface: #151518;
-      --surface-2: #1e1e23;
-      --border: #2a2a32;
+      --bg: #0b0b0e;
+      --surface: #141418;
+      --surface-2: #1c1c22;
+      --surface-3: #24242c;
+      --border: #2a2a34;
+      --border-hover: #3e3e4d;
       --text: #f4f4f6;
-      --muted: #9a9aa6;
+      --muted: #9898a6;
       --red: #ff1e1e;
-      --red-hover: #e01616;
+      --red-hover: #df1616;
       --gold: #e5c158;
       --green: #22c55e;
       --amber: #f59e0b;
+      --blue: #60a5fa;
+      --danger: #ef4444;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
-      background: radial-gradient(circle at top right, rgba(255, 30, 30, 0.12), transparent 40%), var(--bg);
+      background:
+        radial-gradient(circle at top right, rgba(255, 30, 30, 0.13), transparent 42%),
+        radial-gradient(circle at bottom left, rgba(229, 193, 88, 0.05), transparent 36%),
+        var(--bg);
       color: var(--text);
       min-height: 100vh;
-      padding: 24px;
+      padding: 22px;
+      line-height: 1.45;
     }
     .container {
-      max-width: 1080px;
+      max-width: 1140px;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
-      gap: 20px;
+      gap: 18px;
     }
     .icon {
       width: 15px;
@@ -40,6 +49,10 @@
       flex-shrink: 0;
       display: inline-block;
       vertical-align: middle;
+    }
+    .icon-sm {
+      width: 13px;
+      height: 13px;
     }
     .icon-lg {
       width: 18px;
@@ -54,14 +67,19 @@
     }
     header {
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
+      flex-direction: column;
+      gap: 14px;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 18px 22px;
+    }
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
     }
     .brand {
       display: flex;
@@ -76,53 +94,106 @@
       display: grid;
       place-items: center;
       box-shadow: 0 4px 18px rgba(255, 30, 30, 0.35);
+      flex-shrink: 0;
     }
     .play-badge svg { width: 16px; height: 16px; fill: #fff; margin-left: 2px; }
+    .brand-title-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
     .brand h1 {
       margin: 0;
-      font-size: 20px;
+      font-size: 19px;
       font-weight: 700;
       letter-spacing: -0.3px;
     }
     .brand h1 span { color: var(--gold); font-weight: 600; }
-    .brand p { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+    .brand p { margin: 3px 0 0; font-size: 12.5px; color: var(--muted); }
     .top-actions {
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
+      align-items: center;
+      gap: 8px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
     }
-    button {
+    .action-sep {
+      width: 1px;
+      height: 22px;
+      background: var(--border);
+      margin: 0 2px;
+    }
+    button, .btn-link {
       font-family: inherit;
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 600;
       border-radius: 10px;
-      padding: 9px 14px;
+      padding: 8px 13px;
       border: 1px solid var(--border);
       background: var(--surface-2);
       color: var(--text);
       cursor: pointer;
-      transition: all 0.15s ease;
+      transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
       display: inline-flex;
       align-items: center;
-      gap: 7px;
+      gap: 6px;
+      text-decoration: none;
+      white-space: nowrap;
     }
-    button:hover:not(:disabled) { border-color: #464654; background: #26262e; }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button:hover:not(:disabled), .btn-link:hover {
+      border-color: var(--border-hover);
+      background: var(--surface-3);
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
     button.primary {
       background: var(--red);
       border-color: var(--red);
       color: #fff;
     }
-    button.primary:hover:not(:disabled) { background: var(--red-hover); }
+    button.primary:hover:not(:disabled) {
+      background: var(--red-hover);
+      border-color: var(--red-hover);
+    }
     button.gold {
-      background: rgba(229, 193, 88, 0.14);
-      border-color: rgba(229, 193, 88, 0.4);
+      background: rgba(229, 193, 88, 0.13);
+      border-color: rgba(229, 193, 88, 0.38);
       color: var(--gold);
     }
-    button.gold:hover:not(:disabled) { background: rgba(229, 193, 88, 0.24); }
+    button.gold:hover:not(:disabled) {
+      background: rgba(229, 193, 88, 0.22);
+    }
+    button.green, .btn-link.green {
+      background: rgba(34, 197, 94, 0.14);
+      border-color: rgba(34, 197, 94, 0.38);
+      color: #4ade80;
+    }
+    button.green:hover:not(:disabled), .btn-link.green:hover {
+      background: rgba(34, 197, 94, 0.23);
+      border-color: rgba(34, 197, 94, 0.55);
+    }
+    button.danger {
+      background: rgba(239, 68, 68, 0.13);
+      border-color: rgba(239, 68, 68, 0.38);
+      color: #f87171;
+    }
+    button.danger:hover:not(:disabled) {
+      background: rgba(239, 68, 68, 0.24);
+      border-color: rgba(239, 68, 68, 0.55);
+    }
+    button.btn-sm {
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 8px;
+    }
+    .hidden { display: none !important; }
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
       gap: 16px;
     }
     .card {
@@ -132,17 +203,18 @@
       padding: 18px 20px;
     }
     .card-label {
-      font-size: 12px;
+      font-size: 11.5px;
       text-transform: uppercase;
-      letter-spacing: 0.6px;
+      letter-spacing: 0.65px;
       color: var(--muted);
-      margin-bottom: 8px;
+      margin-bottom: 10px;
       display: flex;
       align-items: center;
       gap: 6px;
+      font-weight: 600;
     }
     .card-value {
-      font-size: 20px;
+      font-size: 19px;
       font-weight: 700;
       display: flex;
       align-items: center;
@@ -152,8 +224,8 @@
     .card-sub {
       font-size: 12px;
       color: var(--muted);
-      margin-top: 8px;
-      line-height: 1.45;
+      margin-top: 9px;
+      line-height: 1.5;
     }
     .badge {
       display: inline-flex;
@@ -165,15 +237,20 @@
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.08);
       color: var(--muted);
+      white-space: nowrap;
     }
     .badge .dot {
       width: 6px;
       height: 6px;
       border-radius: 50%;
       background: currentColor;
+      flex-shrink: 0;
     }
     .badge.ok { background: rgba(34, 197, 94, 0.15); color: var(--green); }
     .badge.warn { background: rgba(245, 158, 11, 0.16); color: var(--amber); }
+    .badge.err { background: rgba(239, 68, 68, 0.16); color: #f87171; }
+    .badge.info { background: rgba(96, 165, 250, 0.15); color: var(--blue); }
+
     .section-head {
       display: flex;
       flex-wrap: wrap;
@@ -181,6 +258,12 @@
       justify-content: space-between;
       gap: 12px;
       margin-bottom: 14px;
+    }
+    .section-title {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
     }
     .section-head h2 {
       margin: 0;
@@ -190,10 +273,73 @@
       align-items: center;
       gap: 8px;
     }
+    .env-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(162px, 1fr));
+      gap: 10px;
+    }
+    .env-tile {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+    .env-tile-label {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.45px;
+    }
+    .env-tile-val {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .env-tile-meta {
+      font-size: 11px;
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .guidance-box {
+      margin-top: 14px;
+      background: rgba(245, 158, 11, 0.09);
+      border: 1px solid rgba(245, 158, 11, 0.34);
+      border-radius: 12px;
+      padding: 12px 14px;
+      color: #fde68a;
+      font-size: 12.5px;
+    }
+    .guidance-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      color: var(--amber);
+      margin-bottom: 6px;
+    }
+    .guidance-list {
+      margin: 0;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      color: #fef3c7;
+    }
     .manual-row {
       display: flex;
       gap: 8px;
       flex-wrap: wrap;
+      align-items: center;
     }
     input, select {
       background: var(--surface-2);
@@ -215,14 +361,21 @@
       background: var(--surface-2);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 16px;
+      padding: 15px 16px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 14px;
     }
-    .tv-meta h3 { margin: 0 0 6px; font-size: 15px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .tv-meta h3 {
+      margin: 0 0 6px;
+      font-size: 14.5px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
     .tv-details {
       font-size: 12.5px;
       color: var(--muted);
@@ -234,9 +387,9 @@
     .tv-actions { display: flex; flex-wrap: wrap; gap: 8px; }
     .empty {
       text-align: center;
-      padding: 30px 16px;
+      padding: 28px 16px;
       color: var(--muted);
-      font-size: 13.5px;
+      font-size: 13px;
       border: 1px dashed var(--border);
       border-radius: 12px;
       display: flex;
@@ -249,7 +402,7 @@
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 14px 16px;
-      height: 260px;
+      height: 270px;
       overflow-y: auto;
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       font-size: 12px;
@@ -260,36 +413,141 @@
     .log-success { color: #4ade80; font-weight: 600; }
     .log-warn { color: #fbbf24; }
     .log-error { color: #f87171; font-weight: 600; }
-    .ts { color: #52525b; margin-right: 8px; }
+    .ts { color: #52525b; margin-right: 8px; user-select: none; }
+
+    @media (max-width: 720px) {
+      body { padding: 12px; }
+      .action-sep { display: none; }
+    }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
-      <div class="brand">
-        <div class="play-badge">
-          <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+      <div class="header-top">
+        <div class="brand">
+          <div class="play-badge">
+            <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+          </div>
+          <div>
+            <div class="brand-title-row">
+              <h1>YouTube <span>Premium</span> — TV Control Center</h1>
+              <span id="headerOsBadge" class="badge info"><span class="dot"></span>Đang kiểm tra OS</span>
+            </div>
+            <p>Quét Wi-Fi tự động • Lấy DUID &amp; Chứng chỉ Samsung • Local Test Proxy • Build &amp; Cài TV • OTA GitHub</p>
+          </div>
         </div>
-        <div>
-          <h1>YouTube <span>Premium</span> — TV Control Center</h1>
-          <p>Quét Wi-Fi tự động • Lấy DUID • Build &amp; Cài đặt TV Samsung • OTA GitHub</p>
-        </div>
-      </div>
-      <div class="top-actions">
-        <button onclick="runAction('test-chrome')">
-          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
-          Test trên Chrome
+        <button id="stopJobBtn" class="danger" disabled title="Dừng tiến trình đang chạy">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+          Dừng tiến trình
         </button>
-        <button onclick="runAction('build')">
+      </div>
+
+      <div class="top-actions">
+        <button id="proxyToggleBtn" title="Bật hoặc dừng Local Test Proxy (:8100 / :8101)">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          <span id="proxyToggleLabel">Bật Local Proxy (:8100)</span>
+        </button>
+        <a id="localProxyLink" class="btn-link green hidden" href="http://127.0.0.1:8100/tv" target="_blank" rel="noopener noreferrer">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+          <span id="localProxyLinkText">http://127.0.0.1:8100/tv</span>
+        </a>
+        <button id="testChromeBtn">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+          Test trên Chrome (chế độ TV)
+        </button>
+
+        <span class="action-sep" aria-hidden="true"></span>
+
+        <button id="buildModsBtn">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          Build Mods nhanh
+        </button>
+        <button id="buildWgtBtn">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
           Build .wgt
         </button>
-        <button class="gold" onclick="runAction('ota-publish')">
+        <button id="otaPublishBtn" class="gold">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 13v8"/><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="m8 17 4-4 4 4"/></svg>
-          Publish OTA GitHub
+          Publish OTA
         </button>
       </div>
     </header>
+
+    <section class="card" aria-label="Môi trường và chứng chỉ Samsung">
+      <div class="section-head">
+        <div class="section-title">
+          <h2>
+            <svg class="icon icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+            Môi trường &amp; Chứng chỉ Samsung
+          </h2>
+          <span id="envOsBadge" class="badge info"><span class="dot"></span>OS</span>
+          <span id="envNodeBadge" class="badge mono">Node</span>
+        </div>
+        <div class="manual-row">
+          <button id="installCertExtBtn" class="btn-sm">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Cài Samsung Cert Ext
+          </button>
+          <button id="envOpenCertMgrBtn" class="btn-sm gold">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+            Mở Certificate Manager
+          </button>
+          <button id="envOpenPkgMgrBtn" class="btn-sm">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 9.4 7.55 4.24"/><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.29 7 12 12 20.71 7"/><line x1="12" y1="22" x2="12" y2="12"/></svg>
+            Mở Package Manager
+          </button>
+          <button id="refreshEnvBtn" class="btn-sm">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+            Làm mới
+          </button>
+        </div>
+      </div>
+
+      <div class="env-grid">
+        <div class="env-tile">
+          <div class="env-tile-label">Tizen CLI</div>
+          <div class="env-tile-val"><span id="statusTizen" class="badge"><span class="dot"></span>Đang kiểm tra</span></div>
+          <div id="metaTizen" class="env-tile-meta mono">...</div>
+        </div>
+        <div class="env-tile">
+          <div class="env-tile-label">SDB (TV Bridge)</div>
+          <div class="env-tile-val"><span id="statusSdb" class="badge"><span class="dot"></span>Đang kiểm tra</span></div>
+          <div id="metaSdb" class="env-tile-meta mono">...</div>
+        </div>
+        <div class="env-tile">
+          <div class="env-tile-label">Certificate Manager</div>
+          <div class="env-tile-val"><span id="statusCertMgr" class="badge"><span class="dot"></span>Đang kiểm tra</span></div>
+          <div id="metaCertMgr" class="env-tile-meta">Công cụ ký Samsung</div>
+        </div>
+        <div class="env-tile">
+          <div class="env-tile-label">Samsung Cert Profile</div>
+          <div class="env-tile-val"><span id="statusCertProfile" class="badge"><span class="dot"></span>Đang kiểm tra</span></div>
+          <div id="metaCertProfile" class="env-tile-meta">Author &amp; Distributor</div>
+        </div>
+        <div class="env-tile">
+          <div class="env-tile-label">Gói .wgt</div>
+          <div class="env-tile-val">
+            <span id="statusWgt" class="badge"><span class="dot"></span>Đang kiểm tra</span>
+            <span id="metaWgtSize" class="mono" style="font-size:11.5px;color:var(--muted)"></span>
+          </div>
+          <div id="metaWgtDetail" class="env-tile-meta">release/YouTubePremium.wgt</div>
+        </div>
+        <div class="env-tile">
+          <div class="env-tile-label">Local Proxy (:8100 / :8101)</div>
+          <div class="env-tile-val"><span id="statusLocalProxy" class="badge"><span class="dot"></span>Đã dừng</span></div>
+          <div id="metaLocalProxy" class="env-tile-meta">Test giao diện TV trên máy tính</div>
+        </div>
+      </div>
+
+      <div id="envIssuesBox" class="guidance-box hidden">
+        <div class="guidance-head">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <span>Cần hoàn tất thiết lập môi trường</span>
+        </div>
+        <ul id="envIssuesList" class="guidance-list"></ul>
+      </div>
+    </section>
 
     <div class="grid">
       <div class="card">
@@ -299,12 +557,12 @@
         </div>
         <div class="card-value">
           <span id="hostIp" class="mono">Đang kiểm tra...</span>
-          <button style="padding:5px 10px;font-size:12px" onclick="copyText(document.getElementById('hostIp').textContent)">
-            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <button id="copyHostIpBtn" class="btn-sm">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
             Copy
           </button>
         </div>
-        <div class="card-sub" id="subnetInfo">Đang đọc thông tin mạng Wi-Fi...</div>
+        <div class="card-sub" id="subnetInfo">Đang đọc thông tin mạng Wi-Fi/LAN...</div>
       </div>
 
       <div class="card">
@@ -318,30 +576,30 @@
         </div>
         <div class="manual-row" style="margin-top:12px">
           <input id="duidInput" class="mono" placeholder="Nhập hoặc dán DUID của TV..." style="flex:1;min-width:170px" />
-          <button class="gold" onclick="openCertManager(document.getElementById('duidInput').value.trim())">
+          <button id="addDuidCertBtn" class="gold">
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
             Add DUID (Cert Manager)
           </button>
         </div>
-        <div class="card-sub">
-          Bấm <strong>Add DUID</strong> để tự copy DUID và mở Certificate Manager (chọn Profile → Distributor Certificate → dán DUID).
+        <div id="certHintText" class="card-sub">
+          Bấm <strong>Add DUID</strong> để tự copy DUID và mở Certificate Manager (chọn Profile → Distributor Certificate → dán DUID bằng Ctrl+V / Cmd+V).
         </div>
       </div>
     </div>
 
-    <div class="card">
+    <section class="card">
       <div class="section-head">
         <h2>
           <svg class="icon icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="15" rx="2" ry="2"/><polyline points="17 2 12 7 7 2"/></svg>
           TV Samsung trong mạng Wi-Fi
         </h2>
         <div class="manual-row">
-          <input id="manualIp" class="mono" placeholder="Nhập IP TV thủ công (vd: 10.0.0.50)" style="width:260px" />
-          <button onclick="connectManual()">
+          <input id="manualIp" class="mono" placeholder="Nhập IP TV thủ công (vd: 192.168.1.50)" style="width:265px" />
+          <button id="connectManualBtn">
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg>
             Kết nối &amp; Lấy DUID
           </button>
-          <button class="primary" id="scanBtn" onclick="scanTvs()">
+          <button class="primary" id="scanBtn">
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
             Quét Wi-Fi tìm TV
           </button>
@@ -353,218 +611,583 @@
           <span>Đang tự động quét mạng Wi-Fi tìm TV Samsung...</span>
         </div>
       </div>
-    </div>
+    </section>
 
-    <div class="card">
+    <section class="card">
       <div class="section-head">
-        <h2>
-          <svg class="icon icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
-          Terminal Log Realtime
-        </h2>
-        <button onclick="clearLogs()">
-          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+        <div class="section-title">
+          <h2>
+            <svg class="icon icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+            Terminal Log Realtime
+          </h2>
+          <span id="activeJobBadge" class="badge info hidden">
+            <svg class="icon icon-sm spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+            <span id="activeJobText"></span>
+          </span>
+        </div>
+        <button id="clearLogsBtn" class="btn-sm">
+          <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
           Xóa log
         </button>
       </div>
       <div id="terminal" class="terminal"></div>
-    </div>
+    </section>
   </div>
 
   <script>
-    const ICONS = {
-      search: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
-      loader: '<svg class="icon spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>',
-      plug: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg>',
-      key: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>',
-      deploy: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
-      tvOff: '<svg class="icon icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="15" rx="2" ry="2"/><polyline points="17 2 12 7 7 2"/></svg>'
-    };
+    (function () {
+      'use strict';
 
-    const tvMap = new Map();
-
-    function appendLog(line, type = 'log', ts = new Date().toLocaleTimeString()) {
-      const term = document.getElementById('terminal');
-      const div = document.createElement('div');
-      div.className = `log-line log-${type}`;
-      div.innerHTML = `<span class="ts">[${ts}]</span>${escapeHtml(line)}`;
-      term.appendChild(div);
-      term.scrollTop = term.scrollHeight;
-    }
-
-    function escapeHtml(s) {
-      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    }
-
-    function clearLogs() {
-      document.getElementById('terminal').innerHTML = '';
-    }
-
-    async function copyText(text) {
-      if (!text || text.includes('Đang')) return;
-      try {
-        await navigator.clipboard.writeText(text.trim());
-        appendLog(`[CLIPBOARD] Đã copy: ${text.trim()}`, 'success');
-      } catch (e) {
-        appendLog(`[WARN] Không thể copy tự động: ${text}`, 'warn');
-      }
-    }
-
-    function connectSSE() {
-      const es = new EventSource('/api/events');
-      es.onmessage = (e) => {
-        try {
-          const msg = JSON.parse(e.data);
-          appendLog(msg.line, msg.type || 'log', msg.ts);
-        } catch (err) {}
+      const ICONS = {
+        search: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
+        loader: '<svg class="icon spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>',
+        plug: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg>',
+        key: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>',
+        deploy: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
+        tvOff: '<svg class="icon icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="15" rx="2" ry="2"/><polyline points="17 2 12 7 7 2"/></svg>',
+        play: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>',
+        stop: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>'
       };
-    }
 
-    async function loadNetwork() {
-      const res = await fetch('/api/network').then(r => r.json());
-      if (res.primary) {
-        document.getElementById('hostIp').textContent = res.primary.ip;
-        document.getElementById('subnetInfo').textContent = `Giao diện: ${res.primary.iface} • Dải mạng: ${res.primary.subnet}.0/24`;
-      } else {
-        document.getElementById('hostIp').textContent = 'Không có Wi-Fi';
-      }
-    }
+      const state = {
+        osLabel: 'máy tính',
+        isMac: false,
+        httpPort: 8100,
+        proxyPort: 8101,
+        localProxyRunning: false,
+        currentJob: null,
+        envRefreshTimer: null
+      };
 
-    async function loadProfiles() {
-      const res = await fetch('/api/profiles').then(r => r.json());
-      const sel = document.getElementById('profileSelect');
-      sel.innerHTML = '';
-      const list = res.profiles.length ? res.profiles : [{ name: res.activeProfile || 'TV01', active: true }];
-      for (const p of list) {
-        const opt = document.createElement('option');
-        opt.value = p.name;
-        opt.textContent = p.active ? `${p.name} (Active)` : p.name;
-        if (p.active) opt.selected = true;
-        sel.appendChild(opt);
-      }
-      const badge = document.getElementById('certBadge');
-      if (res.isSamsungDistributor) {
-        badge.className = 'badge ok';
-        badge.innerHTML = '<span class="dot"></span>Samsung Cert Ready';
-      } else {
-        badge.className = 'badge warn';
-        badge.innerHTML = '<span class="dot"></span>Cần add DUID nếu TV chặn';
-      }
-    }
+      const tvMap = new Map();
 
-    function renderTvs() {
-      const listEl = document.getElementById('tvList');
-      const tvs = Array.from(tvMap.values());
-      if (!tvs.length) {
-        listEl.innerHTML = `
-          <div class="empty">
-            ${ICONS.tvOff}
-            <span>Chưa thấy TV Samsung nào phản hồi trên Wi-Fi. Hãy đảm bảo TV đang bật, cùng mạng Wi-Fi với máy Mac, hoặc nhập IP TV thủ công ở ô phía trên.</span>
-          </div>`;
-        return;
+      function getSessionToken() {
+        const meta = document.querySelector('meta[name="ytp-token"]');
+        return meta ? (meta.getAttribute('content') || '') : '';
       }
 
-      listEl.innerHTML = tvs.map(tv => `
-        <div class="tv-item">
-          <div class="tv-meta">
-            <h3>
-              ${escapeHtml(tv.name)}
-              <span class="badge">${escapeHtml(tv.modelName || 'Tizen')}</span>
-              ${tv.developerMode || tv.sdbOpen
-                ? '<span class="badge ok"><span class="dot"></span>Developer Mode ON</span>'
-                : '<span class="badge warn"><span class="dot"></span>Developer Mode OFF</span>'}
-            </h3>
-            <div class="tv-details">
-              <span>IP: <strong class="mono" style="color:#fff">${escapeHtml(tv.ip)}</strong></span>
-              <span>OS: ${escapeHtml(tv.os || 'Tizen')}</span>
-              <span>DUID: <strong class="mono" style="color:${tv.duid ? '#e5c158' : '#9a9aa6'}">${escapeHtml(tv.duid || 'Chưa lấy')}</strong></span>
-              ${tv.developerIP ? `<span>Host IP trên TV: <span class="mono">${escapeHtml(tv.developerIP)}</span></span>` : ''}
+      function escapeHtml(s) {
+        return String(s == null ? '' : s)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function formatBytes(bytes) {
+        const n = Number(bytes || 0);
+        if (!Number.isFinite(n) || n <= 0) return '0 B';
+        if (n < 1024) return `${n} B`;
+        if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+        return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+      }
+
+      function appendLog(line, type = 'log', ts = new Date().toLocaleTimeString()) {
+        const term = document.getElementById('terminal');
+        const safeType = ['log', 'status', 'success', 'warn', 'error'].includes(type) ? type : 'log';
+        const div = document.createElement('div');
+        div.className = `log-line log-${safeType}`;
+        div.innerHTML = `<span class="ts">[${escapeHtml(ts)}]</span>${escapeHtml(line)}`;
+        term.appendChild(div);
+        term.scrollTop = term.scrollHeight;
+      }
+
+      function clearLogs() {
+        document.getElementById('terminal').innerHTML = '';
+      }
+
+      function setBadge(el, tone, text) {
+        el.className = tone ? `badge ${tone}` : 'badge';
+        el.innerHTML = `<span class="dot"></span>${escapeHtml(text)}`;
+      }
+
+      async function apiGet(url) {
+        const res = await fetch(url, { cache: 'no-store' });
+        const data = await res.json().catch(() => ({ ok: false, error: `HTTP ${res.status}` }));
+        if (!res.ok) {
+          throw new Error(data.error || `HTTP ${res.status}`);
+        }
+        return data;
+      }
+
+      async function apiPost(url, payload) {
+        try {
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-YTP-Token': getSessionToken()
+            },
+            body: JSON.stringify(payload || {})
+          });
+          const data = await res.json().catch(() => ({ ok: false, error: `HTTP ${res.status}` }));
+          if ((!res.ok || data.ok === false) && !data.logged) {
+            appendLog(`[ERROR] ${data.error || `Yêu cầu thất bại (HTTP ${res.status})`}`, 'error');
+          }
+          return data;
+        } catch (err) {
+          appendLog(`[ERROR] Không thể kết nối Control Center: ${err.message}`, 'error');
+          return { ok: false, error: err.message };
+        }
+      }
+
+      async function copyText(text) {
+        const cleaned = String(text || '').trim();
+        if (!cleaned || cleaned.includes('Đang') || cleaned.includes('Không có')) return;
+        try {
+          await navigator.clipboard.writeText(cleaned);
+          appendLog(`[CLIPBOARD] Đã copy: ${cleaned}`, 'success');
+        } catch (e) {
+          appendLog(`[WARN] Không thể copy tự động: ${cleaned}`, 'warn');
+        }
+      }
+
+      function updateJobState(jobLabel) {
+        state.currentJob = jobLabel || null;
+        const stopBtn = document.getElementById('stopJobBtn');
+        const badge = document.getElementById('activeJobBadge');
+        const textEl = document.getElementById('activeJobText');
+
+        stopBtn.disabled = !state.currentJob;
+        if (state.currentJob) {
+          textEl.textContent = state.currentJob;
+          badge.classList.remove('hidden');
+        } else {
+          textEl.textContent = '';
+          badge.classList.add('hidden');
+        }
+      }
+
+      function updateLocalProxyUI(running, httpPort, proxyPort) {
+        state.localProxyRunning = Boolean(running);
+        if (httpPort) state.httpPort = Number(httpPort);
+        if (proxyPort) state.proxyPort = Number(proxyPort);
+
+        const toggleBtn = document.getElementById('proxyToggleBtn');
+        const link = document.getElementById('localProxyLink');
+        const linkText = document.getElementById('localProxyLinkText');
+        const statusEl = document.getElementById('statusLocalProxy');
+        const metaEl = document.getElementById('metaLocalProxy');
+        const tvUrl = `http://127.0.0.1:${state.httpPort}/tv`;
+
+        link.href = tvUrl;
+        linkText.textContent = tvUrl;
+
+        if (state.localProxyRunning) {
+          toggleBtn.className = 'green';
+          toggleBtn.innerHTML = `${ICONS.stop}<span id="proxyToggleLabel">Dừng Local Proxy (:${state.httpPort})</span>`;
+          link.classList.remove('hidden');
+          setBadge(statusEl, 'ok', 'Đang chạy');
+          metaEl.textContent = `HTTP :${state.httpPort} • MITM :${state.proxyPort}`;
+        } else {
+          toggleBtn.className = '';
+          toggleBtn.innerHTML = `${ICONS.play}<span id="proxyToggleLabel">Bật Local Proxy (:${state.httpPort})</span>`;
+          link.classList.add('hidden');
+          setBadge(statusEl, '', 'Đã dừng');
+          metaEl.textContent = `Test giao diện TV trên ${state.osLabel}`;
+        }
+      }
+
+      function renderCertProfileBadges(info) {
+        const profiles = Array.isArray(info.profiles) ? info.profiles : [];
+        const orphaned = Array.isArray(info.orphanedCerts) ? info.orphanedCerts : [];
+        const certReady = Boolean(info.certReady);
+        const activeName = info.activeProfile || '';
+
+        const envBadge = document.getElementById('statusCertProfile');
+        const envMeta = document.getElementById('metaCertProfile');
+        const cardBadge = document.getElementById('certBadge');
+
+        if (certReady) {
+          setBadge(envBadge, 'ok', 'Ready');
+          envMeta.textContent = activeName ? `Active: ${activeName}` : 'Đủ Author + Distributor Cert';
+          setBadge(cardBadge, 'ok', 'Ready');
+        } else if (profiles.length > 0 || orphaned.length > 0) {
+          setBadge(envBadge, 'warn', 'Thiếu Distributor Cert');
+          envMeta.textContent = activeName
+            ? `Profile ${activeName} chưa đủ chứng chỉ Samsung`
+            : 'Tìm thấy chứng chỉ nhưng chưa đủ Distributor Cert';
+          setBadge(cardBadge, 'warn', 'Thiếu Distributor Cert');
+        } else {
+          setBadge(envBadge, 'warn', 'Chưa tạo Profile');
+          envMeta.textContent = 'Mở Certificate Manager để tạo';
+          setBadge(cardBadge, 'warn', 'Chưa tạo Profile');
+        }
+      }
+
+      function applyProfileSelect(data) {
+        const sel = document.getElementById('profileSelect');
+        const previousValue = sel.value;
+        sel.innerHTML = '';
+
+        const profiles = Array.isArray(data.profiles) ? data.profiles : [];
+        const list = profiles.length
+          ? profiles
+          : [{ name: data.activeProfile || 'TV01', active: true }];
+
+        for (const p of list) {
+          const opt = document.createElement('option');
+          opt.value = p.name;
+          opt.textContent = p.active ? `${p.name} (Active)` : p.name;
+          if (previousValue && p.name === previousValue) {
+            opt.selected = true;
+          } else if (!previousValue && p.active) {
+            opt.selected = true;
+          }
+          sel.appendChild(opt);
+        }
+      }
+
+      async function loadEnv() {
+        try {
+          const env = await apiGet('/api/env');
+          state.osLabel = env.osLabel || 'máy tính';
+          state.isMac = Boolean(env.isMac);
+
+          const pasteKey = state.isMac ? 'Cmd+V' : 'Ctrl+V';
+          const osText = env.osLabel || 'OS';
+
+          setBadge(document.getElementById('headerOsBadge'), 'info', `${osText} • ${env.nodeVersion || 'Node'}`);
+          setBadge(document.getElementById('envOsBadge'), 'info', osText);
+          document.getElementById('envNodeBadge').textContent = `Node ${env.nodeVersion || ''}`.trim();
+
+          const hintEl = document.getElementById('certHintText');
+          hintEl.innerHTML = `Bấm <strong>Add DUID</strong> để tự copy DUID và mở Certificate Manager trên ${escapeHtml(osText)} (chọn Profile → Distributor Certificate → bấm <strong>${pasteKey}</strong> dán DUID).`;
+
+          setBadge(
+            document.getElementById('statusTizen'),
+            env.hasTizen ? 'ok' : 'warn',
+            env.hasTizen ? 'Sẵn sàng' : 'Chưa cài'
+          );
+          document.getElementById('metaTizen').textContent = env.hasTizen
+            ? (env.tizenBin || 'tizen')
+            : 'Thiếu Tizen Studio CLI';
+          document.getElementById('metaTizen').title = env.tizenBin || '';
+
+          setBadge(
+            document.getElementById('statusSdb'),
+            env.hasSdb ? 'ok' : 'warn',
+            env.hasSdb ? 'Sẵn sàng' : 'Chưa cài'
+          );
+          document.getElementById('metaSdb').textContent = env.hasSdb
+            ? (env.sdbBin || 'sdb')
+            : 'Thiếu công cụ SDB';
+          document.getElementById('metaSdb').title = env.sdbBin || '';
+
+          setBadge(
+            document.getElementById('statusCertMgr'),
+            env.hasCertMgr ? 'ok' : 'warn',
+            env.hasCertMgr ? 'Sẵn sàng' : 'Chưa cài'
+          );
+          document.getElementById('metaCertMgr').textContent = env.hasCertMgr
+            ? 'Đã cài Certificate Manager'
+            : 'Cần cài Samsung Cert Ext';
+
+          renderCertProfileBadges(env);
+          applyProfileSelect(env);
+
+          const wgt = env.wgt || {};
+          const statusWgt = document.getElementById('statusWgt');
+          const sizeEl = document.getElementById('metaWgtSize');
+          const detailEl = document.getElementById('metaWgtDetail');
+          if (wgt.exists) {
+            setBadge(statusWgt, wgt.signed ? 'ok' : 'warn', wgt.signed ? 'Đã ký' : 'Chưa ký');
+            sizeEl.textContent = formatBytes(wgt.size);
+            detailEl.textContent = wgt.signed
+              ? 'Đủ author + distributor signature'
+              : 'Thiếu chữ ký Samsung (không cài được lên TV)';
+          } else {
+            setBadge(statusWgt, '', 'Chưa build');
+            sizeEl.textContent = '';
+            detailEl.textContent = 'Bấm Build .wgt để đóng gói';
+          }
+
+          updateLocalProxyUI(env.localProxyRunning, env.httpPort, env.proxyPort);
+          updateJobState(env.currentJob);
+
+          const issues = Array.isArray(env.issues) ? env.issues.filter(Boolean) : [];
+          const box = document.getElementById('envIssuesBox');
+          const list = document.getElementById('envIssuesList');
+          if (issues.length > 0) {
+            list.innerHTML = issues.map((item) => `<li>${escapeHtml(item)}</li>`).join('');
+            box.classList.remove('hidden');
+          } else {
+            list.innerHTML = '';
+            box.classList.add('hidden');
+          }
+
+          renderTvs();
+        } catch (err) {
+          appendLog(`[ERROR] Không đọc được thông tin môi trường: ${err.message}`, 'error');
+        }
+      }
+
+      async function loadNetwork() {
+        try {
+          const res = await apiGet('/api/network');
+          if (res && res.primary) {
+            document.getElementById('hostIp').textContent = res.primary.ip;
+            document.getElementById('subnetInfo').textContent =
+              `Giao diện: ${res.primary.iface} • Dải mạng: ${res.primary.subnet}.0/24`;
+          } else {
+            document.getElementById('hostIp').textContent = 'Không có mạng LAN/Wi-Fi';
+            document.getElementById('subnetInfo').textContent =
+              `Không phát hiện kết nối mạng cục bộ trên ${state.osLabel}.`;
+          }
+        } catch (err) {
+          document.getElementById('hostIp').textContent = 'Lỗi đọc mạng';
+        }
+      }
+
+      async function loadProfiles() {
+        try {
+          const res = await apiGet('/api/profiles');
+          applyProfileSelect(res);
+          renderCertProfileBadges(res);
+        } catch (err) {
+          appendLog(`[WARN] Không đọc được danh sách Certificate Profile: ${err.message}`, 'warn');
+        }
+      }
+
+      function scheduleEnvRefresh() {
+        if (state.envRefreshTimer) clearTimeout(state.envRefreshTimer);
+        state.envRefreshTimer = setTimeout(() => {
+          state.envRefreshTimer = null;
+          loadEnv();
+        }, 300);
+      }
+
+      function connectSSE() {
+        const es = new EventSource('/api/events');
+        es.onmessage = (e) => {
+          try {
+            const msg = JSON.parse(e.data);
+            if (msg.type === 'state') {
+              if ('currentJob' in msg) {
+                updateJobState(msg.currentJob);
+              }
+              if ('localProxyRunning' in msg) {
+                updateLocalProxyUI(msg.localProxyRunning);
+              }
+              if (msg.refreshEnv) {
+                scheduleEnvRefresh();
+              }
+              return;
+            }
+            appendLog(msg.line, msg.type || 'log', msg.ts);
+          } catch (err) {
+            // ignore malformed event
+          }
+        };
+      }
+
+      function renderTvs() {
+        const listEl = document.getElementById('tvList');
+        const tvs = Array.from(tvMap.values());
+        if (!tvs.length) {
+          listEl.innerHTML = `
+            <div class="empty">
+              ${ICONS.tvOff}
+              <span>Chưa thấy TV Samsung nào phản hồi trên Wi-Fi. Hãy đảm bảo TV đang bật, cùng mạng Wi-Fi với ${escapeHtml(state.osLabel)}, hoặc nhập IP TV thủ công ở ô phía trên.</span>
+            </div>`;
+          return;
+        }
+
+        listEl.innerHTML = tvs.map((tv) => `
+          <div class="tv-item">
+            <div class="tv-meta">
+              <h3>
+                ${escapeHtml(tv.name || 'Samsung Smart TV')}
+                <span class="badge">${escapeHtml(tv.modelName || 'Tizen')}</span>
+                ${tv.manual ? '<span class="badge info">Thủ công</span>' : ''}
+                ${tv.developerMode || tv.sdbOpen
+                  ? '<span class="badge ok"><span class="dot"></span>Developer Mode ON</span>'
+                  : '<span class="badge warn"><span class="dot"></span>Developer Mode OFF</span>'}
+              </h3>
+              <div class="tv-details">
+                <span>IP: <strong class="mono" style="color:#fff">${escapeHtml(tv.ip)}</strong></span>
+                <span>OS: ${escapeHtml(tv.os || 'Tizen')}</span>
+                <span>DUID: <strong class="mono" style="color:${tv.duid ? '#e5c158' : '#9898a6'}">${escapeHtml(tv.duid || 'Chưa lấy')}</strong></span>
+                ${tv.developerIP ? `<span>Host IP trên TV: <span class="mono">${escapeHtml(tv.developerIP)}</span></span>` : ''}
+              </div>
+            </div>
+            <div class="tv-actions">
+              <button data-action="connect" data-ip="${escapeHtml(tv.ip)}">${ICONS.plug} Lấy DUID</button>
+              <button class="gold" data-action="cert" data-ip="${escapeHtml(tv.ip)}" data-duid="${escapeHtml(tv.duid || '')}">${ICONS.key} Add DUID (Cert Manager)</button>
+              <button class="primary" data-action="deploy" data-ip="${escapeHtml(tv.ip)}">${ICONS.deploy} Tự động Build &amp; Cài lên TV</button>
             </div>
           </div>
-          <div class="tv-actions">
-            <button onclick="connectTv('${tv.ip}')">${ICONS.plug} Lấy DUID</button>
-            <button class="gold" onclick="openCertManager('${tv.duid || ''}')">${ICONS.key} Add DUID (Cert Manager)</button>
-            <button class="primary" onclick="autoDeploy('${tv.ip}')">${ICONS.deploy} Tự động Build &amp; Cài lên TV</button>
-          </div>
-        </div>
-      `).join('');
-    }
+        `).join('');
+      }
 
-    async function scanTvs() {
-      const btn = document.getElementById('scanBtn');
-      btn.disabled = true;
-      btn.innerHTML = `${ICONS.loader} Đang quét Wi-Fi...`;
-      try {
-        const data = await fetch('/api/scan').then(r => r.json());
-        tvMap.clear();
-        for (const tv of data.tvs || []) {
-          tvMap.set(tv.ip, tv);
+      async function scanTvs() {
+        const btn = document.getElementById('scanBtn');
+        btn.disabled = true;
+        btn.innerHTML = `${ICONS.loader} Đang quét Wi-Fi...`;
+        try {
+          const data = await apiGet('/api/scan');
+          const scannedIps = new Set();
+          for (const tv of data.tvs || []) {
+            scannedIps.add(tv.ip);
+            const prev = tvMap.get(tv.ip);
+            tvMap.set(tv.ip, Object.assign({}, prev || {}, tv, {
+              duid: tv.duid || (prev && prev.duid) || '',
+              manual: Boolean(prev && prev.manual)
+            }));
+          }
+          // Keep manually connected TVs even if they didn't respond to LAN discovery
+          for (const [ip, tv] of Array.from(tvMap.entries())) {
+            if (!scannedIps.has(ip) && !tv.manual) {
+              tvMap.delete(ip);
+            }
+          }
+          renderTvs();
+        } catch (e) {
+          appendLog(`[ERROR] Lỗi quét mạng: ${e.message}`, 'error');
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = `${ICONS.search} Quét Wi-Fi tìm TV`;
+        }
+      }
+
+      async function connectTv(ip, isManual = false) {
+        const res = await apiPost('/api/tv/connect', { ip });
+        if (!res || (res.ok === false && !res.tvInfo && !res.duid && !res.ip)) {
+          return;
+        }
+        const cleanIp = res.ip || ip;
+        const existing = tvMap.get(cleanIp) || {
+          ip: cleanIp,
+          name: 'Samsung Smart TV',
+          modelName: 'Tizen',
+          os: 'Tizen'
+        };
+        const merged = Object.assign({}, existing, res.tvInfo || {}, {
+          ip: cleanIp,
+          duid: res.duid || existing.duid || '',
+          sdbOpen: Boolean(res.ok || existing.sdbOpen),
+          developerMode: Boolean(res.ok || existing.developerMode),
+          manual: Boolean(existing.manual || isManual)
+        });
+        tvMap.set(cleanIp, merged);
+        if (merged.duid) {
+          document.getElementById('duidInput').value = merged.duid;
         }
         renderTvs();
-      } catch (e) {
-        appendLog(`[ERROR] Lỗi quét mạng: ${e.message}`, 'error');
-      } finally {
-        btn.disabled = false;
-        btn.innerHTML = `${ICONS.search} Quét Wi-Fi tìm TV`;
       }
-    }
 
-    async function connectTv(ip) {
-      const res = await fetch('/api/tv/connect', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ip })
-      }).then(r => r.json());
-
-      const existing = tvMap.get(ip) || { ip, name: 'Samsung Smart TV', modelName: 'Tizen', os: 'Tizen' };
-      const merged = Object.assign({}, existing, res.tvInfo || {}, {
-        ip,
-        duid: res.duid || existing.duid || '',
-        sdbOpen: res.ok || existing.sdbOpen,
-        developerMode: res.ok || existing.developerMode
-      });
-      tvMap.set(ip, merged);
-      if (merged.duid) {
-        document.getElementById('duidInput').value = merged.duid;
+      async function connectManual() {
+        const ip = document.getElementById('manualIp').value.trim();
+        if (!ip) {
+          appendLog('[WARN] Hãy nhập địa chỉ IP của TV Samsung.', 'warn');
+          return;
+        }
+        await connectTv(ip, true);
       }
-      renderTvs();
-    }
 
-    async function connectManual() {
-      const ip = document.getElementById('manualIp').value.trim();
-      if (!ip) return appendLog('[WARN] Hãy nhập địa chỉ IP của TV Samsung.', 'warn');
-      await connectTv(ip);
-    }
+      async function openCertManagerAction(duid) {
+        const cleanDuid = String(duid || '').trim();
+        if (cleanDuid) {
+          document.getElementById('duidInput').value = cleanDuid;
+        }
+        await apiPost('/api/cert/open-manager', { duid: cleanDuid });
+      }
 
-    async function openCertManager(duid) {
-      await fetch('/api/cert/open-manager', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ duid })
-      });
-    }
+      async function openPackageManagerAction() {
+        await apiPost('/api/cert/open-pkg-manager', {});
+      }
 
-    async function autoDeploy(ip) {
-      const profile = document.getElementById('profileSelect').value || 'TV01';
-      await fetch('/api/action', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'auto-deploy', ip, profile })
-      });
-    }
+      async function runAction(action, extra) {
+        const profile = document.getElementById('profileSelect').value || '';
+        const res = await apiPost('/api/action', Object.assign({ action, profile }, extra || {}));
+        if (action === 'start-local-proxy' || action === 'stop-local-proxy' || action === 'test-chrome') {
+          if (res && typeof res.running === 'boolean') {
+            updateLocalProxyUI(res.running, res.httpPort, res.proxyPort);
+          } else if (action === 'stop-local-proxy' && res && res.ok) {
+            updateLocalProxyUI(false);
+          }
+          scheduleEnvRefresh();
+        }
+        return res;
+      }
 
-    async function runAction(action) {
-      const profile = document.getElementById('profileSelect').value || 'TV01';
-      await fetch('/api/action', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action, profile })
-      });
-    }
+      async function toggleLocalProxy() {
+        const btn = document.getElementById('proxyToggleBtn');
+        btn.disabled = true;
+        try {
+          const action = state.localProxyRunning ? 'stop-local-proxy' : 'start-local-proxy';
+          await runAction(action);
+        } finally {
+          btn.disabled = false;
+        }
+      }
 
-    connectSSE();
-    loadNetwork();
-    loadProfiles();
-    scanTvs();
+      function bindEvents() {
+        document.getElementById('proxyToggleBtn').addEventListener('click', toggleLocalProxy);
+        document.getElementById('testChromeBtn').addEventListener('click', () => runAction('test-chrome'));
+        document.getElementById('buildModsBtn').addEventListener('click', () => runAction('build-mods'));
+        document.getElementById('buildWgtBtn').addEventListener('click', () => runAction('build'));
+        document.getElementById('otaPublishBtn').addEventListener('click', () => runAction('ota-publish'));
+        document.getElementById('stopJobBtn').addEventListener('click', () => runAction('stop-job'));
+
+        document.getElementById('installCertExtBtn').addEventListener('click', () => runAction('install-cert-ext'));
+        document.getElementById('envOpenCertMgrBtn').addEventListener('click', () => {
+          openCertManagerAction(document.getElementById('duidInput').value.trim());
+        });
+        document.getElementById('envOpenPkgMgrBtn').addEventListener('click', openPackageManagerAction);
+        document.getElementById('refreshEnvBtn').addEventListener('click', async () => {
+          const btn = document.getElementById('refreshEnvBtn');
+          btn.disabled = true;
+          try {
+            await Promise.all([loadEnv(), loadProfiles(), loadNetwork()]);
+          } finally {
+            btn.disabled = false;
+          }
+        });
+
+        document.getElementById('copyHostIpBtn').addEventListener('click', () => {
+          copyText(document.getElementById('hostIp').textContent);
+        });
+        document.getElementById('addDuidCertBtn').addEventListener('click', () => {
+          openCertManagerAction(document.getElementById('duidInput').value.trim());
+        });
+
+        document.getElementById('connectManualBtn').addEventListener('click', connectManual);
+        document.getElementById('manualIp').addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            connectManual();
+          }
+        });
+        document.getElementById('scanBtn').addEventListener('click', scanTvs);
+        document.getElementById('clearLogsBtn').addEventListener('click', clearLogs);
+
+        // Event delegation on #tvList (zero inline onclick / zero DOM XSS)
+        document.getElementById('tvList').addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-action]');
+          if (!btn) return;
+          const action = btn.dataset.action;
+          const ip = btn.dataset.ip || '';
+          const duid = btn.dataset.duid || '';
+
+          if (action === 'connect' && ip) {
+            connectTv(ip, false);
+          } else if (action === 'cert') {
+            openCertManagerAction(duid);
+          } else if (action === 'deploy' && ip) {
+            runAction('auto-deploy', { ip });
+          }
+        });
+      }
+
+      bindEvents();
+      connectSSE();
+      loadEnv();
+      loadNetwork();
+      loadProfiles();
+      scanTvs();
+    })();
   </script>
 </body>
 </html>

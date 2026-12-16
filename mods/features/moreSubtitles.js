@@ -52,9 +52,23 @@ export function getCountryLanguage(countryCode) {
             return { code, name };
         }
 
-        const base = new Intl.Locale("und", { region });
-        const maximized = base.maximize ? base.maximize() : base;
-        const lang = maximized.language || "en";
+        const fallbackCountryLang = {
+            VN: "vi", US: "en", GB: "en", AU: "en", CA: "en",
+            JP: "ja", KR: "ko", TH: "th", ID: "id", MY: "ms",
+            PH: "fil", DE: "de", FR: "fr", ES: "es", IT: "it",
+            PT: "pt", BR: "pt", RU: "ru", UA: "uk", PL: "pl",
+            TR: "tr", NL: "nl", IN: "hi", SA: "ar", EG: "ar"
+        };
+
+        let lang = null;
+        if (typeof Intl !== "undefined" && typeof Intl.Locale === "function") {
+            const base = new Intl.Locale("und", { region });
+            const maximized = base.maximize ? base.maximize() : base;
+            lang = maximized.language || null;
+        }
+        if (!lang) {
+            lang = fallbackCountryLang[region] || "en";
+        }
 
         const name = languages.language.standard.long[lang] || lang;
 
@@ -66,6 +80,8 @@ export function getCountryLanguage(countryCode) {
 }
 
 let isPatched = false;
+let patchTimer = null;
+let patchAttempts = 0;
 
 // Function to get user's country code
 function getUserCountryCode() {
@@ -193,12 +209,17 @@ function createSectionTitle(title) {
 // Main function to patch the subtitle menu
 function patchSubtitleMenu() {
     if (isPatched) return;
+    if (patchTimer) {
+        clearTimeout(patchTimer);
+        patchTimer = null;
+    }
 
-    const player = document.querySelector('.html5-video-player');
-    if (!player) return setTimeout(patchSubtitleMenu, 250);
-
-    // Always patch if possible - settings will be checked dynamically
-    if (!window._yttv) return setTimeout(patchSubtitleMenu, 250);
+    if (!window._yttv) {
+        if (patchAttempts++ < 80) {
+            patchTimer = setTimeout(patchSubtitleMenu, 250);
+        }
+        return;
+    }
     const yttvInstance = Object.values(window._yttv).find(
         (obj) =>
             obj &&
@@ -206,17 +227,15 @@ function patchSubtitleMenu() {
             typeof obj.instance.resolveCommand === "function"
     );
 
-    if (
-        !yttvInstance ||
-        yttvInstance.instance.resolveCommand.isPatchedBySubtitleLocalization
-    ) {
-        if (!yttvInstance) {
-            console.error(
-                "TizenTube Subtitle Localization: Could not find resolveCommand instance."
-            );
-        } else {
-            console.log("TizenTube Subtitle Localization: Already patched.");
+    if (!yttvInstance) {
+        if (patchAttempts++ < 80) {
+            patchTimer = setTimeout(patchSubtitleMenu, 250);
         }
+        return;
+    }
+
+    if (yttvInstance.instance.resolveCommand.isPatchedBySubtitleLocalization) {
+        isPatched = true;
         return;
     }
 
@@ -238,9 +257,12 @@ function patchSubtitleMenu() {
             }
 
             const items =
-                cmd.openPopupAction.popup.overlaySectionRenderer.overlay
-                    .overlayTwoPanelRenderer.actionPanel.overlayPanelRenderer
-                    .content.overlayPanelItemListRenderer.items;
+                cmd.openPopupAction?.popup?.overlaySectionRenderer?.overlay
+                    ?.overlayTwoPanelRenderer?.actionPanel?.overlayPanelRenderer
+                    ?.content?.overlayPanelItemListRenderer?.items;
+            if (!Array.isArray(items)) {
+                return originalResolveCommand.apply(this, arguments);
+            }
 
             // Get existing languages
             const existingLanguages = getExistingLanguages(items);
@@ -359,21 +381,9 @@ function patchSubtitleMenu() {
     isPatched = true;
 }
 
-// Wait for the YouTube TV app to be ready
-const interval = setInterval(() => {
-    if (window._yttv && Object.keys(window._yttv).length > 0) {
-        patchSubtitleMenu();
-        clearInterval(interval);
-    }
-}, 1000);
-
-// Also try to patch when DOM is loaded
+// Try to patch when DOM is loaded
 if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", patchSubtitleMenu);
 } else {
     patchSubtitleMenu();
 }
-
-console.log(
-    "TizenTube Subtitle Localization: Module loaded, waiting for YouTube TV..."
-);

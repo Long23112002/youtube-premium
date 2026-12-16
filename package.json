@@ -5,11 +5,14 @@
   "description": "Standalone ad-free YouTube Premium app for Samsung Tizen TV (hardened local proxy + bundled mods).",
   "scripts": {
     "ui": "node dashboard/server.js",
-    "build": "bash scripts/build.sh",
-    "test:local": "bash scripts/test-local.sh",
+    "build": "node scripts/build.js",
+    "build:mods": "node scripts/build.js --mods-only",
+    "test:local": "node scripts/test-local.js",
     "test:verify": "node scripts/verify-local.js",
-    "deploy:tv": "bash scripts/deploy-tv.sh",
-    "ota:publish": "bash scripts/ota-publish.sh"
+    "deploy:tv": "node scripts/deploy-tv.js",
+    "ota:publish": "node scripts/ota-publish.js",
+    "cert:install": "node scripts/install-tizen-cert.js",
+    "setup:win": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/setup-windows.ps1"
   },
   "packageType": "mods",
   "websiteURL": "https://youtube.com/tv?additionalDataUrl=http%3A%2F%2Flocalhost%3A8085%2Fdial%2Fapps%2FYouTube",

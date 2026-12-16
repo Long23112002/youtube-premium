@@ -8,5 +8,12 @@ package-lock.json
 .local-test/
 release/
 standalone/.wgt-stage/
+standalone/config.xml.bak
+standalone/service/dist/
 web-cli_Tizen_SDK_10.0_usa_macos-64.bin
 .vscode/
+.DS_Store
+*.p12
+*.pri
+*.crt
+*.key

@@ -19,7 +19,9 @@ function showToast(title, subtitle, thumbnails) {
     }
 
     if (thumbnails) {
-        toastCmd.openPopupAction.popup.overlayToastRenderer.image.thumbnails = thumbnails;
+        toastCmd.openPopupAction.popup.overlayToastRenderer.image = {
+            thumbnails
+        };
     }
     resolveCommand(toastCmd);
 }
@@ -131,27 +133,28 @@ function buttonItem(title, icon, commands) {
     }
 
     if (title) {
-        button.compactLinkRenderer.title = {
-            simpleText: title.title
+        if (title.title !== undefined) {
+            button.compactLinkRenderer.title = {
+                simpleText: title.title
+            };
+        }
+        if (title.subtitle) {
+            button.compactLinkRenderer.subtitle = {
+                simpleText: title.subtitle
+            };
         }
     }
 
-    if (title.subtitle) {
-        button.compactLinkRenderer.subtitle = {
-            simpleText: title.subtitle
-        }
-    }
-
-    if (icon) {
+    if (icon && icon.icon) {
         button.compactLinkRenderer.icon = {
             iconType: icon.icon,
-        }
+        };
     }
 
     if (icon && icon.secondaryIcon) {
         button.compactLinkRenderer.secondaryIcon = {
             iconType: icon.secondaryIcon,
-        }
+        };
     }
 
     return button;

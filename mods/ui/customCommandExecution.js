@@ -1,33 +1,51 @@
+let cachedExecutor = null;
+
 function getCommandExecutor() {
+    if (cachedExecutor) return cachedExecutor;
+    if (!window._yttv) return;
+
     let instance;
     let executeFunction;
 
     for (const key in window._yttv) {
-        if (window._yttv[key] && window._yttv[key].getInstance) {
-            if (window._yttv[key].toString().includes('ytlrActionRouter')) instance = window._yttv[key].getInstance();
-            else {
-                let isInstance = false;
-                const tempInstance = window._yttv[key].getInstance();
-                const keys = Object.getOwnPropertyNames(Object.getPrototypeOf(tempInstance));
-                for (const key of keys) {
-                    if (typeof tempInstance[key] === 'function' && tempInstance[key].toString().includes('ytlrActionRouter')) {
-                        executeFunction = tempInstance[key];
-                        isInstance = true;
+        const entry = window._yttv[key];
+        if (!entry || typeof entry.getInstance !== 'function') continue;
+
+        if (entry.toString().includes('ytlrActionRouter')) {
+            try {
+                instance = entry.getInstance();
+            } catch (e) {
+                continue;
+            }
+            if (instance) break;
+        } else {
+            try {
+                const tempInstance = entry.getInstance();
+                const proto = tempInstance && Object.getPrototypeOf(tempInstance);
+                if (!proto) continue;
+                const keys = Object.getOwnPropertyNames(proto);
+                for (const methodKey of keys) {
+                    if (typeof tempInstance[methodKey] === 'function' && tempInstance[methodKey].toString().includes('ytlrActionRouter')) {
+                        executeFunction = tempInstance[methodKey];
+                        instance = tempInstance;
+                        break;
                     }
                 }
-
-                if (isInstance) instance = window._yttv[key].getInstance();
-            }
+                if (instance) break;
+            } catch (e) { }
         }
     }
 
     if (!instance) return;
 
     if (!executeFunction) {
-        const keys = Object.getOwnPropertyNames(Object.getPrototypeOf(instance));
-        for (const key of keys) {
-            if (typeof instance[key] === 'function' && instance[key].toString().includes('ytlrActionRouter')) {
-                executeFunction = instance[key];
+        const proto = Object.getPrototypeOf(instance);
+        if (!proto) return;
+        const keys = Object.getOwnPropertyNames(proto);
+        for (const methodKey of keys) {
+            if (typeof instance[methodKey] === 'function' && instance[methodKey].toString().includes('ytlrActionRouter')) {
+                executeFunction = instance[methodKey];
+                break;
             }
         }
     }
@@ -36,14 +54,20 @@ function getCommandExecutor() {
 
     let commandFunction;
     for (const key in window._yttv) {
-        if (window._yttv[key] && typeof window._yttv[key] === 'function' && window._yttv[key].toString().includes('this.actionName')) {
-            commandFunction = window._yttv[key];
+        const entry = window._yttv[key];
+        if (entry && typeof entry === 'function' && entry.toString().includes('this.actionName')) {
+            commandFunction = entry;
+            break;
         }
     }
-    return {
+
+    if (!commandFunction) return;
+
+    cachedExecutor = {
         executeFunction: executeFunction.bind(instance),
         commandFunction
-    }
+    };
+    return cachedExecutor;
 }
 
 export default getCommandExecutor;

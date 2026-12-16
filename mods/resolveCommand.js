@@ -1,5 +1,5 @@
 import { configWrite, configRead } from './config.js';
-import { enablePip } from './features/pictureInPicture.js';
+import { enablePip, stopPip } from './features/pictureInPicture.js';
 import modernUI, { optionShow } from './ui/settings.js';
 import { speedSettings } from './ui/speedUI.js';
 import { showToast, buttonItem, showModal, QrCodeRenderer, overlayPanelItemListRenderer, overlayMessageRenderer } from './ui/ytUI.js';
@@ -32,31 +32,37 @@ export function findFunction(funcName) {
 export function patchResolveCommand() {
     for (const key in window._yttv) {
         if (window._yttv[key] && window._yttv[key].instance && window._yttv[key].instance.resolveCommand) {
+            if (window._yttv[key].instance.resolveCommand._ytpPatched) continue;
 
             const ogResolve = window._yttv[key].instance.resolveCommand;
-            window._yttv[key].instance.resolveCommand = function (cmd, _) {
-                if (cmd.setClientSettingEndpoint) {
-                    // Command to change client settings. Use TizenTube configuration to change settings.
-                    for (const settings of cmd.setClientSettingEndpoint.settingDatas) {
-                        if (!settings.clientSettingEnum.item.includes('_')) {
-                            for (const setting of cmd.setClientSettingEndpoint.settingDatas) {
-                                const valName = Object.keys(setting).find(key => key.includes('Value'));
-                                const value = valName === 'intValue' ? Number(setting[valName]) : setting[valName];
-                                if (valName === 'arrayValue') {
-                                    const arr = configRead(setting.clientSettingEnum.item);
-                                    if (arr.includes(value)) {
-                                        arr.splice(arr.indexOf(value), 1);
-                                    } else {
-                                        arr.push(value);
-                                    }
-                                    configWrite(setting.clientSettingEnum.item, arr);
-                                } else configWrite(setting.clientSettingEnum.item, value);
+            const patchedResolve = function (cmd, _) {
+                if (cmd.setClientSettingEndpoint && Array.isArray(cmd.setClientSettingEndpoint.settingDatas)) {
+                    // Command to change client settings. Use YouTube Premium configuration to change settings.
+                    for (const setting of cmd.setClientSettingEndpoint.settingDatas) {
+                        const itemKey = setting?.clientSettingEnum?.item;
+                        if (!itemKey) continue;
+                        if (!itemKey.includes('_')) {
+                            const valName = Object.keys(setting).find(k => k.includes('Value'));
+                            if (!valName) continue;
+                            const value = valName === 'intValue' ? Number(setting[valName]) : setting[valName];
+                            if (valName === 'arrayValue') {
+                                const currentArr = configRead(itemKey);
+                                const arr = Array.isArray(currentArr) ? currentArr.slice() : [];
+                                const idx = arr.indexOf(value);
+                                if (idx !== -1) {
+                                    arr.splice(idx, 1);
+                                } else {
+                                    arr.push(value);
+                                }
+                                configWrite(itemKey, arr);
+                            } else {
+                                configWrite(itemKey, value);
                             }
-                        } else if (settings.clientSettingEnum.item === 'I18N_LANGUAGE') {
-                            const lang = settings.stringValue;
+                        } else if (itemKey === 'I18N_LANGUAGE') {
+                            const lang = setting.stringValue;
                             const date = new Date();
                             date.setFullYear(date.getFullYear() + 10);
-                            document.cookie = `PREF=hl=${lang}; expires=${date.toUTCString()};`;
+                            document.cookie = `PREF=hl=${lang}; path=/; expires=${date.toUTCString()};`;
                             resolveCommand({
                                 signalAction: {
                                     signal: 'RELOAD_PAGE'
@@ -78,86 +84,102 @@ export function patchResolveCommand() {
                     customAction(cmd.playlistEditEndpoint.customAction.action, cmd.playlistEditEndpoint.customAction.parameters);
                     return true;
                 } else if (cmd?.openPopupAction?.uniqueId === 'playback-settings') {
-                    // Patch the playback settings popup to use TizenTube speed settings
-                    const items = cmd.openPopupAction.popup.overlaySectionRenderer.overlay.overlayTwoPanelRenderer.actionPanel.overlayPanelRenderer.content.overlayPanelItemListRenderer.items;
-                    for (const item of items) {
-                        const iconType = item?.compactLinkRenderer?.icon?.iconType;
-                        if (iconType === 'SLOW_MOTION_VIDEO' || iconType === 'SPEEDOMETER') {
-                            item.compactLinkRenderer.subtitle && (item.compactLinkRenderer.subtitle.simpleText = t('player.withTizenTube'));
-                            item.compactLinkRenderer.serviceEndpoint = {
-                                clickTrackingParams: "null",
-                                signalAction: {
-                                    customAction: {
-                                        action: 'TT_SPEED_SETTINGS_SHOW',
-                                        parameters: []
+                    // Patch the playback settings popup to use YouTube Premium speed settings
+                    const items = cmd.openPopupAction?.popup?.overlaySectionRenderer?.overlay?.overlayTwoPanelRenderer?.actionPanel?.overlayPanelRenderer?.content?.overlayPanelItemListRenderer?.items;
+                    if (Array.isArray(items)) {
+                        for (const item of items) {
+                            const iconType = item?.compactLinkRenderer?.icon?.iconType;
+                            if (iconType === 'SLOW_MOTION_VIDEO' || iconType === 'SPEEDOMETER') {
+                                item.compactLinkRenderer.subtitle && (item.compactLinkRenderer.subtitle.simpleText = t('player.withYouTubePremium'));
+                                item.compactLinkRenderer.serviceEndpoint = {
+                                    clickTrackingParams: "null",
+                                    signalAction: {
+                                        customAction: {
+                                            action: 'TT_SPEED_SETTINGS_SHOW',
+                                            parameters: []
+                                        }
                                     }
-                                }
-                            };
+                                };
+                            }
+                        }
+
+                        const hasCustomAction = (actionName) => items.some((it) => {
+                            const ep = it?.compactLinkRenderer?.serviceEndpoint;
+                            if (ep?.customAction?.action === actionName) return true;
+                            const cmds = ep?.commandExecutorCommand?.commands;
+                            return Array.isArray(cmds) && cmds.some(c => c?.customAction?.action === actionName);
+                        });
+
+                        if (!hasCustomAction('ENTER_MP')) {
+                            items.splice(2, 0,
+                                buttonItem(
+                                    { title: t('player.miniPlayer') },
+                                    { icon: 'CLEAR_COOKIES' }, [
+                                    {
+                                        customAction: {
+                                            action: 'ENTER_MP'
+                                        }
+                                    }
+                                ])
+                            );
+                        }
+
+                        if (!hasCustomAction('SHARE')) {
+                            items.splice(3, 0,
+                                buttonItem(
+                                    { title: t('player.share.button') },
+                                    { icon: 'OPEN_IN_NEW' }, [
+                                    {
+                                        customAction: {
+                                            action: 'SHARE'
+                                        }
+                                    }
+                                ])
+                            );
+                        }
+
+                        if (!hasCustomAction('SCREEN_OFF')) {
+                            items.splice(3, 0,
+                                buttonItem(
+                                    { title: t('player.screenOff') },
+                                    { icon: 'EYE_OFF' }, [
+                                    {
+                                        customAction: {
+                                            action: 'SCREEN_OFF'
+                                        }
+                                    }
+                                ])
+                            );
+                        }
+
+                        if (!hasCustomAction('ENTER_PIP') &&
+                            window.h5vcc && window.h5vcc.tizentube && window.h5vcc.tizentube.HasSystemFeature &&
+                            window.h5vcc.tizentube.HasSystemFeature('android.software.picture_in_picture')) {
+                            items.splice(3, 0,
+                                buttonItem(
+                                    { title: t('player.pictureInPicture') },
+                                    { icon: 'TV' }, [
+                                    {
+                                        customAction: {
+                                            action: 'ENTER_PIP'
+                                        }
+                                    },
+                                    {
+                                        signalAction: {
+                                            signal: 'POPUP_BACK'
+                                        }
+                                    }
+                                ])
+                            );
                         }
                     }
-
-                    cmd.openPopupAction.popup.overlaySectionRenderer.overlay.overlayTwoPanelRenderer.actionPanel.overlayPanelRenderer.content.overlayPanelItemListRenderer.items.splice(2, 0,
-                        buttonItem(
-                            { title: t('player.miniPlayer') },
-                            { icon: 'CLEAR_COOKIES' }, [
-                            {
-                                customAction: {
-                                    action: 'ENTER_MP'
-                                }
-                            }
-                        ])
-                    );
-
-                    cmd.openPopupAction.popup.overlaySectionRenderer.overlay.overlayTwoPanelRenderer.actionPanel.overlayPanelRenderer.content.overlayPanelItemListRenderer.items.splice(3, 0,
-                        buttonItem(
-                            { title: t('player.share.button') },
-                            { icon: 'OPEN_IN_NEW' }, [
-                            {
-                                customAction: {
-                                    action: 'SHARE'
-                                }
-                            }
-                        ])
-                    );
-
-                    cmd.openPopupAction.popup.overlaySectionRenderer.overlay.overlayTwoPanelRenderer.actionPanel.overlayPanelRenderer.content.overlayPanelItemListRenderer.items.splice(3, 0,
-                        buttonItem(
-                            { title: t('player.screenOff') },
-                            { icon: 'EYE_OFF' }, [
-                            {
-                                customAction: {
-                                    action: 'SCREEN_OFF'
-                                }
-                            }
-                        ])
-                    );
-
-                    if (window.h5vcc && window.h5vcc.tizentube && window.h5vcc.tizentube.HasSystemFeature &&
-                        window.h5vcc.tizentube.HasSystemFeature('android.software.picture_in_picture')) {
-                        cmd.openPopupAction.popup.overlaySectionRenderer.overlay.overlayTwoPanelRenderer.actionPanel.overlayPanelRenderer.content.overlayPanelItemListRenderer.items.splice(3, 0,
-                            buttonItem(
-                                { title: t('player.pictureInPicture') },
-                                { icon: 'TV' }, [
-                                {
-                                    customAction: {
-                                        action: 'ENTER_PIP'
-                                    }
-                                },
-                                {
-                                    signalAction: {
-                                        signal: 'POPUP_BACK'
-                                    }
-                                }
-                            ])
-                        );
-                    }
                 } else if (cmd?.watchEndpoint?.videoId) {
-                    window.isPipPlaying = false;
+                    stopPip();
                     const ytlrPlayerContainer = document.querySelector('ytlr-player-container');
-                    ytlrPlayerContainer.style.removeProperty('z-index');
+                    if (ytlrPlayerContainer) {
+                        ytlrPlayerContainer.style.removeProperty('z-index');
+                    }
                 }
-
-                if (cmd.customAction) return window._yttv[key].instance.resolveCommand(cmd, _);
 
                 if (cmd.commandExecutorCommand && cmd.commandExecutorCommand.commands) {
                     for (const command of cmd.commandExecutorCommand.commands) {
@@ -189,7 +211,9 @@ export function patchResolveCommand() {
                 }
 
                 return ogResolve.call(this, cmd, _);
-            }
+            };
+            patchedResolve._ytpPatched = true;
+            window._yttv[key].instance.resolveCommand = patchedResolve;
         }
     }
 }
@@ -202,41 +226,54 @@ function customAction(action, parameters) {
         case 'OPTIONS_SHOW':
             optionShow(parameters, parameters.update);
             break;
-        case 'SKIP':
+        case 'SKIP': {
             const kE = document.createEvent('Event');
             kE.initEvent('keydown', true, true);
             kE.keyCode = 27;
             kE.which = 27;
             document.dispatchEvent(kE);
 
-            document.querySelector('video').currentTime = parameters.time;
+            const video = document.querySelector('video');
+            if (video && parameters && typeof parameters.time === 'number') {
+                video.currentTime = parameters.time;
+            }
             break;
+        }
         case 'TT_SETTINGS_SHOW':
             modernUI();
             break;
         case 'TT_SPEED_SETTINGS_SHOW':
             speedSettings();
             break;
-        case 'SET_PLAYER_SPEED':
+        case 'SET_PLAYER_SPEED': {
             const speed = Number(parameters);
-            document.querySelector('video').playbackRate = speed;
+            const video = document.querySelector('video');
+            if (video && !isNaN(speed) && speed > 0) {
+                video.playbackRate = speed;
+            }
             break;
+        }
         case 'ENTER_MP':
             enablePip();
             break;
         case 'ENTER_PIP':
-            window.h5vcc.tizentube.EnterPIP();
+            window.h5vcc?.tizentube?.EnterPIP?.();
             break;
         case 'SHOW_TOAST':
             showToast('YouTube Premium', parameters);
             break;
         case 'ADD_TO_QUEUE':
-            window.queuedVideos.videos.push(parameters);
-            showToast('YouTube Premium', t('toasts.videoAddedToQueue'));
+            if (window.queuedVideos && Array.isArray(window.queuedVideos.videos)) {
+                window.queuedVideos.videos.push(parameters);
+                showToast('YouTube Premium', t('toasts.videoAddedToQueue'));
+            }
             break;
         case 'CLEAR_QUEUE':
-            window.queuedVideos.videos = [];
-            showToast('YouTube Premium', t('toasts.videoQueueCleared'));
+            if (window.queuedVideos) {
+                window.queuedVideos.videos = [];
+                window.queuedVideos.lastVideoId = null;
+                showToast('YouTube Premium', t('toasts.videoQueueCleared'));
+            }
             break;
         case 'GO_TO_CHANNEL':
             requestNextAndNavigateChannel(parameters);
@@ -255,14 +292,15 @@ function customAction(action, parameters) {
                             signal: 'POPUP_BACK'
                         }
                     });
-                    showToast('TizenTube', t('toasts.feedbackSent'));
+                    showToast('YouTube Premium', t('toasts.feedbackSent'));
                 })
-                .catch(err => console.error('TizenTube: failed to send feedback:', err));
+                .catch(err => console.error('YouTube Premium: failed to send feedback:', err));
             break;
-        case 'SHARE':
+        case 'SHARE': {
             const videoPlayer = document.querySelector('.html5-video-player');
-            const videoData = videoPlayer.getVideoData();
-            const videoId = videoData.video_id;
+            const videoData = videoPlayer?.getVideoData?.();
+            const videoId = videoData?.video_id;
+            if (!videoId) break;
             const shareUrl = `https://www.youtube.com/watch?v=${videoId}`;
 
             const qr = qrcode.qrcode(6, 'H');
@@ -270,7 +308,9 @@ function customAction(action, parameters) {
             qr.make();
 
             const qrDataImgTag = qr.createImgTag(8, 8);
-            const qrDataUrl = qrDataImgTag.match(/src="([^"]+)"/)[1];
+            const match = qrDataImgTag.match(/src="([^"]+)"/);
+            if (!match) break;
+            const qrDataUrl = match[1];
 
             showModal({
                 title: t('player.share.title'),
@@ -279,6 +319,7 @@ function customAction(action, parameters) {
                 QrCodeRenderer(qrDataUrl)
             ]), 'tt-share-modal');
             break;
+        }
         case 'SHOW_GUIDE_BUTTONS':
             showGuideSettings('SHOW_GUIDE_BUTTONS', parameters);
             break;
@@ -305,13 +346,18 @@ function customAction(action, parameters) {
             configWrite('sidebarContentsOrder', sortedSidebarContents);
             showToast(t('toasts.sidebarContentsUpdated.title'), t('toasts.sidebarContentsUpdated.subtitle'));
             break;
-        case 'SCREEN_OFF':
-            for (const child of document.body.children) {
-                if (child.tagName.toLowerCase() === 'script' || child.tagName.toLowerCase() === 'svg') continue;
-                child.style.setProperty('display', 'none', 'important');
+        case 'SCREEN_OFF': {
+            let overlay = document.getElementById('ytp-screen-off');
+            if (!overlay && document.body) {
+                overlay = document.createElement('div');
+                overlay.id = 'ytp-screen-off';
+                overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;inset:0;background:#000;z-index:2147483647;';
+                document.body.appendChild(overlay);
             }
+            window.isScreenOff = true;
             window.screenTurnedOffAt = Date.now();
             break;
+        }
     }
 }
 

@@ -1,66 +1,98 @@
-// AST Parser for TizenTube, used for finding code patterns
-// You may call me insane for this.
+// AST Parser for YouTube Premium TV, used for finding code patterns
 
-import esprima from 'esprima';
-import estraverse from 'estraverse';
+import { parse } from 'acorn';
+
+function walkAST(node, visit) {
+    if (!node || typeof node !== 'object') return;
+    visit(node);
+    for (const key in node) {
+        if (key === 'type' || key === 'start' || key === 'end' || key === 'loc' || key === 'range') continue;
+        const child = node[key];
+        if (!child || typeof child !== 'object') continue;
+        if (Array.isArray(child)) {
+            for (let i = 0; i < child.length; i++) {
+                const item = child[i];
+                if (item && typeof item.type === 'string') {
+                    walkAST(item, visit);
+                }
+            }
+        } else if (typeof child.type === 'string') {
+            walkAST(child, visit);
+        }
+    }
+}
+
+function parseCode(code) {
+    const baseOpts = {
+        ecmaVersion: 'latest',
+        allowReturnOutsideFunction: true,
+        allowImportExportEverywhere: true,
+        allowAwaitOutsideFunction: true,
+    };
+
+    const attempts = [
+        [code, 'script', 0],
+        ['(' + code + ')', 'script', 1],
+        [code, 'module', 0],
+        ['(' + code + ')', 'module', 1],
+    ];
+
+    let firstError;
+    for (let i = 0; i < attempts.length; i++) {
+        const [src, sourceType, wrapOffset] = attempts[i];
+        try {
+            const ast = parse(src, Object.assign({}, baseOpts, { sourceType }));
+            return { ast, wrapOffset };
+        } catch (err) {
+            if (!firstError) firstError = err;
+        }
+    }
+    throw firstError;
+}
 
 // Extract assignment RHS sources and inner returned functions (IIFEs)
 export function extractAssignedFunctions(code) {
     const original = code;
-    let wrapOffset = 0;
-    let ast;
-
-    try {
-        ast = esprima.parse(code, { range: true, tolerant: true, sourceType: 'script' });
-    } catch (e1) {
-        try {
-            const wrapped = '(' + code + ')';
-            ast = esprima.parse(wrapped, { range: true, tolerant: true, sourceType: 'script' });
-            wrapOffset = 1;
-        } catch (e2) {
-            try {
-                ast = esprima.parse(code, { range: true, tolerant: true, sourceType: 'module' });
-            } catch (e3) {
-                try {
-                    const wrapped2 = '(' + code + ')';
-                    ast = esprima.parse(wrapped2, { range: true, tolerant: true, sourceType: 'module' });
-                    wrapOffset = 1;
-                } catch (e4) {
-                    throw e1;
-                }
-            }
-        }
-    }
-
+    const { ast, wrapOffset } = parseCode(code);
     const out = [];
 
-    estraverse.traverse(ast, {
-        enter: function (node) {
-            if (node.type !== 'AssignmentExpression') return;
-            const rhs = node.right;
-            if (!rhs || !rhs.range) return;
-            const rhsSrc = original.slice(rhs.range[0] - wrapOffset, rhs.range[1] - wrapOffset);
-            let inner = null;
+    walkAST(ast, function (node) {
+        if (node.type !== 'AssignmentExpression') return;
+        const rhs = node.right;
+        if (!rhs || typeof rhs.start !== 'number' || typeof rhs.end !== 'number') return;
 
-            if (rhs.type === 'CallExpression' && rhs.callee && rhs.callee.type === 'FunctionExpression' && rhs.callee.body) {
-                let stm = rhs.callee.body.body || [];
+        const rhsSrc = original.slice(rhs.start - wrapOffset, rhs.end - wrapOffset);
+        let inner = null;
+
+        if (
+            rhs.type === 'CallExpression' &&
+            rhs.callee &&
+            (rhs.callee.type === 'FunctionExpression' || rhs.callee.type === 'ArrowFunctionExpression') &&
+            rhs.callee.body
+        ) {
+            if (rhs.callee.body.type === 'BlockStatement') {
+                const stm = rhs.callee.body.body || [];
                 for (let i = 0; i < stm.length; i++) {
-                    let s = stm[i];
-                    if (s.type === 'ReturnStatement' && s.argument && s.argument.range) {
-                        inner = original.slice(s.argument.range[0] - wrapOffset, s.argument.range[1] - wrapOffset);
+                    const s = stm[i];
+                    if (s.type === 'ReturnStatement' && s.argument && typeof s.argument.start === 'number') {
+                        inner = original.slice(s.argument.start - wrapOffset, s.argument.end - wrapOffset);
                         break;
                     }
                 }
-            } else if (rhs.type === 'FunctionExpression' || rhs.type === 'ArrowFunctionExpression') {
-                inner = rhsSrc;
+            } else if (typeof rhs.callee.body.start === 'number') {
+                inner = original.slice(rhs.callee.body.start - wrapOffset, rhs.callee.body.end - wrapOffset);
             }
-
-            out.push({
-                left: node.left && node.left.range ? original.slice(node.left.range[0] - wrapOffset, node.left.range[1] - wrapOffset) : null,
-                rhs: rhsSrc,
-                returned: inner
-            });
+        } else if (rhs.type === 'FunctionExpression' || rhs.type === 'ArrowFunctionExpression') {
+            inner = rhsSrc;
         }
+
+        out.push({
+            left: node.left && typeof node.left.start === 'number'
+                ? original.slice(node.left.start - wrapOffset, node.left.end - wrapOffset)
+                : null,
+            rhs: rhsSrc,
+            returned: inner
+        });
     });
 
     return out;

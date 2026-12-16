@@ -196,7 +196,13 @@ ResponseParser.prototype.parseHeaders = function () {
 
         var value = line.slice(colon + 1).replace(/^\s+|\s+$/g, "");
 
-        if (headers[name] === undefined) {
+        if (name === "set-cookie") {
+            if (headers[name] === undefined) {
+                headers[name] = [value];
+            } else {
+                headers[name].push(value);
+            }
+        } else if (headers[name] === undefined) {
             headers[name] = value;
         } else {
             headers[name] += ", " + value;
@@ -452,7 +458,8 @@ ClientRequest.prototype.connect = function () {
     var tcp = net.connect(port, hostname);
     this.tcpSocket = tcp;
 
-    tcp.setTimeout(15000, function () {
+    var initialTimeout = this.options.timeout || 15000;
+    tcp.setTimeout(initialTimeout, function () {
         self.fail(new Error("TCP connection timeout"));
     });
 
@@ -700,7 +707,7 @@ ClientRequest.prototype.fail = function (error) {
     }
 
     if (this.response) {
-        this.response.destroy();
+        this.response.destroy && this.response.destroy();
     }
 
     this.emit("error", error);

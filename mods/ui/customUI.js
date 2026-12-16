@@ -5,9 +5,25 @@ import { configRead } from "../config.js";
 import { ButtonRenderer } from "./ytUI.js";
 import { t } from 'i18next';
 
+const MAX_ATTEMPTS = 60;
+let attempts = 0;
+
+function extractMethodName(entry) {
+    if (!entry || typeof entry.left !== 'string') return null;
+    const parts = entry.left.split('.');
+    return parts.length > 1 ? parts[1] : null;
+}
+
 function applyPatches() {
-    if (!window._yttv) return setTimeout(applyPatches, 250);
-    if (!document.querySelector('video')) return setTimeout(applyPatches, 250);
+    if (!configRead('enablePatchingVideoPlayer')) return;
+    if (attempts >= MAX_ATTEMPTS) return;
+    attempts++;
+
+    if (!window._yttv || !document.querySelector('video')) {
+        setTimeout(applyPatches, 250);
+        return;
+    }
+
     const methods = Object.keys(window._yttv).filter(key => {
         return typeof window._yttv[key] === 'function' && window._yttv[key].toString().includes('TRANSPORT_CONTROLS_BUTTON_TYPE_FEATURED_ACTION');
     });
@@ -44,102 +60,113 @@ function applyPatches() {
         }
 
         const functions = extractAssignedFunctions(origMethod.toString());
+        if (!Array.isArray(functions) || functions.length === 0) return inst;
 
+        const useNativePip = Boolean(configRead('enableSwapMPWithPIP') && window.h5vcc && window.h5vcc.tizentube);
         const pipCommand = {
             "type": "TRANSPORT_CONTROLS_BUTTON_TYPE_PIP",
             "button": {
                 "buttonRenderer": ButtonRenderer(
                     false,
-                    configRead('enableSwapMPWithPIP') ? t('player.pictureInPicture') : t('player.miniPlayer'),
+                    useNativePip ? t('player.pictureInPicture') : t('player.miniPlayer'),
                     'CLEAR_COOKIES',
                     {
                         customAction: {
-                            action: configRead('enableSwapMPWithPIP') ? 'ENTER_PIP' : 'ENTER_MP',
+                            action: useNativePip ? 'ENTER_PIP' : 'ENTER_MP',
                         }
                     }
                 )
             }
-        }
+        };
 
-        const settingActionGroup = functions.find(func => {
-            return func.rhs.includes('TRANSPORT_CONTROLS_BUTTON_TYPE_PLAYBACK_SETTINGS');
-        }).left.split('.')[1];
+        const settingActionGroup = extractMethodName(functions.find(func =>
+            func && typeof func.rhs === 'string' && func.rhs.includes('TRANSPORT_CONTROLS_BUTTON_TYPE_PLAYBACK_SETTINGS')
+        ));
 
         if (!settingActionGroup) return inst;
 
         const origSettingActionGroup = inst[settingActionGroup];
-        if (configRead('enableMPButton')) {
+        if (typeof origSettingActionGroup === 'function' && configRead('enableMPButton')) {
             inst[settingActionGroup] = function () {
                 const res = origSettingActionGroup.apply(this, arguments);
-                const idx = res.findIndex(item => item.type === 'TRANSPORT_CONTROLS_BUTTON_TYPE_PLAYBACK_SETTINGS');
-                res.find(item => item.type === 'TRANSPORT_CONTROLS_BUTTON_TYPE_PIP') || res.splice(idx, 0, pipCommand);
+                if (!Array.isArray(res)) return res;
+                const idx = res.findIndex(item => item && item.type === 'TRANSPORT_CONTROLS_BUTTON_TYPE_PLAYBACK_SETTINGS');
+                if (!res.find(item => item && item.type === 'TRANSPORT_CONTROLS_BUTTON_TYPE_PIP')) {
+                    res.splice(idx >= 0 ? idx : res.length, 0, pipCommand);
+                }
                 return res;
             };
         }
 
-        const previousButtonName = functions.find(func => {
-            if (func.rhs.includes('skipNextButton')) {
+        const previousButtonName = extractMethodName(functions.find(func => {
+            if (func && typeof func.rhs === 'string' && func.rhs.includes('skipNextButton')) {
                 const skipNextButtonIndex = func.rhs.indexOf('skipNextButton');
                 const skipPreviousButtonIndex = func.rhs.indexOf('skipPreviousButton');
-                if (skipPreviousButtonIndex > skipNextButtonIndex) {
-                    return true;
-                }
+                return skipPreviousButtonIndex > skipNextButtonIndex;
             }
-        }).left.split('.')[1];
+            return false;
+        }));
 
-        const nextButtonName = functions.find(func => {
-            if (func.rhs.includes('skipPreviousButton')) {
+        const nextButtonName = extractMethodName(functions.find(func => {
+            if (func && typeof func.rhs === 'string' && func.rhs.includes('skipPreviousButton')) {
                 const skipNextButtonIndex = func.rhs.indexOf('skipNextButton');
                 const skipPreviousButtonIndex = func.rhs.indexOf('skipPreviousButton');
-                if (skipNextButtonIndex > skipPreviousButtonIndex) {
-                    return true;
-                }
+                return skipNextButtonIndex > skipPreviousButtonIndex;
             }
-        }).left.split('.')[1];
+            return false;
+        }));
 
-        const engagementActionButton = functions.find(func => func.rhs.includes('props.data.engagementActions')).left.split('.')[1];
+        const engagementActionButton = extractMethodName(functions.find(func =>
+            func && typeof func.rhs === 'string' && func.rhs.includes('props.data.engagementActions')
+        ));
 
-        if (engagementActionButton && configRead('enableSpeedControlsButton')) {
-            const origEngagementActionButton = inst[engagementActionButton];
-            inst[engagementActionButton] = function () {
-                const res = origEngagementActionButton.apply(this, arguments);
-                res.find(item => item.type === 'TRANSPORT_CONTROLS_BUTTON_TYPE_SPEED') || res.push({
-                    type: 'TRANSPORT_CONTROLS_BUTTON_TYPE_SPEED',
-                    button: {
-                        buttonRenderer: ButtonRenderer(
-                            false,
-                            t('player.playbackSpeed.button'),
-                            'SPEEDOMETER',
-                            {
-                                customAction:
-                                {
-                                    action: 'TT_SPEED_SETTINGS_SHOW',
-                                }
+        if (engagementActionButton && typeof inst[engagementActionButton] === 'function') {
+            if (configRead('enableSpeedControlsButton')) {
+                const origEngagementActionButton = inst[engagementActionButton];
+                inst[engagementActionButton] = function () {
+                    const res = origEngagementActionButton.apply(this, arguments);
+                    if (!Array.isArray(res)) return res;
+                    if (!res.find(item => item && item.type === 'TRANSPORT_CONTROLS_BUTTON_TYPE_SPEED')) {
+                        res.push({
+                            type: 'TRANSPORT_CONTROLS_BUTTON_TYPE_SPEED',
+                            button: {
+                                buttonRenderer: ButtonRenderer(
+                                    false,
+                                    t('player.playbackSpeed.button'),
+                                    'SPEEDOMETER',
+                                    {
+                                        customAction: {
+                                            action: 'TT_SPEED_SETTINGS_SHOW',
+                                        }
+                                    }
+                                )
                             }
-                        )
+                        });
                     }
-                });
-                return res;
+                    return res;
+                };
             }
-        }
 
-        if (!configRead('enableSuperThanksButton')) {
-            const origEngagementActionButton = inst[engagementActionButton];
-            inst[engagementActionButton] = function () {
-                const res = origEngagementActionButton.apply(this, arguments);
-                const superThanksFiltered = res.filter(item => item.type !== 'TRANSPORT_CONTROLS_BUTTON_TYPE_SUPER_THANKS');
-                const shoppingFiltered = superThanksFiltered.filter(item => item.type !== 'TRANSPORT_CONTROLS_BUTTON_TYPE_SHOPPING');
-                return shoppingFiltered;
+            if (!configRead('enableSuperThanksButton')) {
+                const origEngagementActionButton = inst[engagementActionButton];
+                inst[engagementActionButton] = function () {
+                    const res = origEngagementActionButton.apply(this, arguments);
+                    if (!Array.isArray(res)) return res;
+                    return res.filter(item =>
+                        item &&
+                        item.type !== 'TRANSPORT_CONTROLS_BUTTON_TYPE_SUPER_THANKS' &&
+                        item.type !== 'TRANSPORT_CONTROLS_BUTTON_TYPE_SHOPPING'
+                    );
+                };
             }
-        }
-        
-        if (!configRead('enableAIAskButton')) {
-            const origEngagementActionButton = inst[engagementActionButton];
-            inst[engagementActionButton] = function () {
-                const res = origEngagementActionButton.apply(this, arguments);
-                const superThanksFiltered = res.filter(item => item.type !== 'TRANSPORT_CONTROLS_BUTTON_TYPE_YOUCHAT_BUTTON');
-                const shoppingFiltered = superThanksFiltered.filter(item => item.type !== 'TRANSPORT_CONTROLS_BUTTON_TYPE_YOUCHAT_BUTTON');
-                return shoppingFiltered;
+
+            if (!configRead('enableAIAskButton')) {
+                const origEngagementActionButton = inst[engagementActionButton];
+                inst[engagementActionButton] = function () {
+                    const res = origEngagementActionButton.apply(this, arguments);
+                    if (!Array.isArray(res)) return res;
+                    return res.filter(item => item && item.type !== 'TRANSPORT_CONTROLS_BUTTON_TYPE_YOUCHAT_BUTTON');
+                };
             }
         }
 
@@ -155,8 +182,8 @@ function applyPatches() {
                             signal: 'PLAYER_PLAY_PREVIOUS'
                         }
                     }
-                )
-            }
+                );
+            };
 
             inst[nextButtonName] = function () {
                 return ButtonRenderer(
@@ -168,20 +195,16 @@ function applyPatches() {
                             signal: 'PLAYER_PLAY_NEXT'
                         }
                     }
-                )
-            }
-
+                );
+            };
         }
 
         return inst;
     }
 
-    if (configRead('enablePatchingVideoPlayer')) {
-        YtlrPlayerActionsContainer.prototype = origMethod.prototype;
-        window._yttv[methods[0]] = YtlrPlayerActionsContainer;
-    }
+    YtlrPlayerActionsContainer.prototype = origMethod.prototype;
+    window._yttv[methods[0]] = YtlrPlayerActionsContainer;
 }
-
 
 if (document.readyState === 'complete' || document.readyState === 'interactive') {
     applyPatches();

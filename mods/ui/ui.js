@@ -1,16 +1,12 @@
-/*global navigate*/
-import '../spatial-navigation-polyfill.js';
 import css from './ui.css';
-import { configRead, configWrite } from '../config.js';
-import updateStyle from './theme.js';
+import { configRead } from '../config.js';
 import { showToast } from './ytUI.js';
-import modernUI from './settings.js';
+import modernUI, { openThemeSettings } from './settings.js';
 import resolveCommand, { patchResolveCommand } from '../resolveCommand.js';
 import { pipToFullscreen } from '../features/pictureInPicture.js';
 import getCommandExecutor from './customCommandExecution.js';
 import { t } from 'i18next';
 
-// It just works, okay?
 const interval = setInterval(() => {
   const videoElement = document.querySelector('video');
   if (videoElement) {
@@ -21,8 +17,9 @@ const interval = setInterval(() => {
 }, 250);
 
 let keyTimeout = null;
+let suppressWakeKeyUp = false;
 
-const keys = {
+const NUMBER_KEYS = {
   49: 1,
   50: 2,
   51: 3,
@@ -35,10 +32,17 @@ const keys = {
   48: 0
 };
 
+function isEditableTarget(target) {
+  if (!target) return false;
+  const tag = target.tagName ? target.tagName.toUpperCase() : '';
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || target.isContentEditable) {
+    return true;
+  }
+  return Boolean(document.querySelector('ytlr-search-text-box .zylon-focus'));
+}
+
 function execute_once_dom_loaded() {
-
   // Add CSS to head.
-
   const existingStyle = document.querySelector('style[nonce]');
   if (existingStyle) {
     existingStyle.textContent += css;
@@ -62,167 +66,106 @@ function execute_once_dom_loaded() {
     } catch (e) { }
   }
 
-  // We handle key events ourselves.
-  window.__spatialNavigation__.keyMode = 'NONE';
+  const eventHandler = (evt) => {
+    const screenOffOverlay = document.getElementById('ytp-screen-off');
 
-  var ARROW_KEY_CODE = { 37: 'left', 38: 'up', 39: 'right', 40: 'down' };
-
-  var uiContainer = document.createElement('div');
-  uiContainer.classList.add('ytaf-ui-container');
-  uiContainer.style['display'] = 'none';
-  uiContainer.setAttribute('tabindex', 0);
-  uiContainer.addEventListener(
-    'focus',
-    () => console.info('uiContainer focused!'),
-    true
-  );
-  uiContainer.addEventListener(
-    'blur',
-    () => console.info('uiContainer blured!'),
-    true
-  );
-
-  uiContainer.addEventListener(
-    'keydown',
-    (evt) => {
-      console.info('uiContainer key event:', evt.type, evt.keyCode, evt);
-      if (evt.keyCode !== 404 && evt.keyCode !== 172) {
-        if (evt.keyCode in ARROW_KEY_CODE) {
-          navigate(ARROW_KEY_CODE[evt.keyCode]);
-        } else if (evt.keyCode === 13 || evt.keyCode === 32) {
-          // "OK" button
-          console.log('OK button pressed');
-          const focusedElement = document.querySelector(':focus');
-          if (focusedElement.type === 'checkbox') {
-            focusedElement.checked = !focusedElement.checked;
-            focusedElement.dispatchEvent(new Event('change'));
-          }
-          evt.preventDefault();
-          evt.stopPropagation();
-          return;
-        } else if (evt.keyCode === 27 && document.querySelector(':focus').type !== 'text') {
-          // Back button
-          uiContainer.style.display = 'none';
-          uiContainer.blur();
-        } else if (document.querySelector(':focus').type === 'text' && evt.keyCode === 27) {
-          const focusedElement = document.querySelector(':focus');
-          focusedElement.value = focusedElement.value.slice(0, -1);
-        }
-
-
-        if (evt.key === 'Enter' || evt.Uc?.key === 'Enter') {
-          // If the focused element is a text input, emit a change event.
-          if (document.querySelector(':focus').type === 'text') {
-            document.querySelector(':focus').dispatchEvent(new Event('change'));
-          }
-        }
+    // Wake from SCREEN_OFF on any keydown (including Samsung TV Back 10009 / Escape 27)
+    // and suppress the paired keyup so waking never triggers an unintended action underneath.
+    if (window.isScreenOff || screenOffOverlay) {
+      if (evt.type === 'keydown') {
+        if (screenOffOverlay) screenOffOverlay.remove();
+        window.isScreenOff = false;
+        window.screenTurnedOffAt = null;
+        suppressWakeKeyUp = true;
+        evt.preventDefault();
+        evt.stopPropagation();
+        return false;
       }
-    },
-    true
-  );
-
-  try {
-    uiContainer.innerHTML = `
-<h1>YouTube Premium Theme Configuration</h1>
-<label for="__barColor">Navigation Bar Color: <input type="text" id="__barColor"/></label>
-<label for="__routeColor">Main Content Color: <input type="text" id="__routeColor"/></label>
-<div><small>Sponsor segments skipping - https://sponsor.ajay.app</small></div>
-`;
-    document.querySelector('body').appendChild(uiContainer);
-
-    uiContainer.querySelector('#__barColor').value = configRead('focusContainerColor');
-    uiContainer.querySelector('#__barColor').addEventListener('change', (evt) => {
-      configWrite('focusContainerColor', evt.target.value);
-      updateStyle();
-    });
-
-    uiContainer.querySelector('#__routeColor').value = configRead('routeColor');
-    uiContainer.querySelector('#__routeColor').addEventListener('change', (evt) => {
-      configWrite('routeColor', evt.target.value);
-      updateStyle();
-    });
-  } catch (e) { }
-
-  var eventHandler = (evt) => {
-    // We handle key events ourselves.
-    console.info(
-      'Key event:',
-      evt.type,
-      evt.keyCode,
-      evt.keyCode,
-      evt.defaultPrevented
-    );
-
-    if (evt.keyCode in keys) {
-      const percentage = keys[evt.keyCode] * 10;
-      const video = document.querySelector('video');
-      video.currentTime = (percentage / 100) * video.duration;
+      evt.preventDefault();
+      evt.stopPropagation();
+      return false;
     }
 
-    const container = document.getElementById('container');
-
-    if (window.screenTurnedOffAt && Date.now() - window.screenTurnedOffAt > 1000) {
-      for (const child of document.body.children) {
-        if (child.tagName.toLowerCase() === 'script' || child.tagName.toLowerCase() === 'svg') continue;
-
-        child.style.setProperty('display', 'block', 'important');
+    if (suppressWakeKeyUp) {
+      if (evt.type === 'keyup') {
+        suppressWakeKeyUp = false;
       }
-      window.screenTurnedOffAt = null;
+      evt.preventDefault();
+      evt.stopPropagation();
+      return false;
+    }
+
+    if (evt.type !== 'keydown') {
+      return true;
     }
 
     if (configRead('enableScreenDimming')) {
-      if (keyTimeout) {
-        clearTimeout(keyTimeout);
+      const container = document.getElementById('container');
+      if (container) {
+        if (keyTimeout) {
+          clearTimeout(keyTimeout);
+        }
+        container.style.setProperty('opacity', '1', 'important');
+        keyTimeout = setTimeout(() => {
+          const videoPlayer = document.querySelector('.html5-video-player');
+          const playerStateObject =
+            videoPlayer && typeof videoPlayer.getPlayerStateObject === 'function'
+              ? videoPlayer.getPlayerStateObject()
+              : null;
+          if (playerStateObject && playerStateObject.isPlaying) return;
+          const activeContainer = document.getElementById('container');
+          if (activeContainer) {
+            activeContainer.style.setProperty('opacity', (1 - configRead('dimmingOpacity')).toString(), 'important');
+          }
+        }, configRead('dimmingTimeout') * 1000);
       }
-      container.style.setProperty('opacity', '1', 'important');
-      keyTimeout = setTimeout(() => {
-        const videoPlayer = document.querySelector('.html5-video-player');
-        const playerStateObject = videoPlayer.getPlayerStateObject();
-        if (playerStateObject.isPlaying) return;
-        container.style.setProperty('opacity', (1 - configRead('dimmingOpacity')).toString(), 'important');
-      }, configRead('dimmingTimeout') * 1000);
     }
-    if (evt.keyCode == 403) {
-      console.info('Taking over!');
+
+    // Handle Samsung TV Back/Return (10009) & Escape (27) cleanly without interfering with other shortcuts.
+    if (evt.keyCode === 10009 || evt.keyCode === 27) {
+      return true;
+    }
+
+    if (evt.keyCode in NUMBER_KEYS && !isEditableTarget(evt.target)) {
+      const video = document.querySelector('video');
+      if (video && Number.isFinite(video.duration) && video.duration > 0) {
+        const percentage = NUMBER_KEYS[evt.keyCode] * 10;
+        video.currentTime = (percentage / 100) * video.duration;
+      }
+    }
+
+    // Red (403): open native TV Theme selector modal
+    // Green (404 / 172): open YouTube Premium Settings
+    if (evt.keyCode === 403) {
       evt.preventDefault();
       evt.stopPropagation();
-      if (evt.type === 'keydown') {
-        try {
-          if (uiContainer.style.display === 'none') {
-            console.info('Showing and focusing!');
-            uiContainer.style.display = 'block';
-            uiContainer.focus();
-          } else {
-            console.info('Hiding!');
-            uiContainer.style.display = 'none';
-            uiContainer.blur();
-          }
-        } catch (e) { }
-      }
+      openThemeSettings();
       return false;
-    } else if (evt.keyCode == 404) {
-      if (evt.type === 'keydown') {
-        modernUI();
-      }
-    } else if (evt.keyCode == 39) {
+    } else if (evt.keyCode === 404 || evt.keyCode === 172) {
+      evt.preventDefault();
+      evt.stopPropagation();
+      modernUI();
+      return false;
+    } else if (evt.keyCode === 39) {
       // Right key, for PiP
-      if (evt.type === 'keydown') {
-        if (document.querySelector('ytlr-search-text-box > .zylon-focus') && window.isPipPlaying) {
-          const ytlrPlayer = document.querySelector('ytlr-player');
+      if (document.querySelector('ytlr-search-text-box > .zylon-focus') && window.isPipPlaying) {
+        const ytlrPlayer = document.querySelector('ytlr-player');
+        if (ytlrPlayer) {
           ytlrPlayer.style.setProperty('background-color', 'rgb(0, 0, 0)');
-          pipToFullscreen();
         }
+        pipToFullscreen();
       }
-    };
+    }
+
     return true;
-  }
+  };
 
   // Red, Green, Yellow, Blue
   // 403, 404, 405, 406
   // ---, 172, 170, 191
   document.addEventListener('keydown', eventHandler, true);
-  document.addEventListener('keypress', eventHandler, true);
   document.addEventListener('keyup', eventHandler, true);
+
   if (configRead('showWelcomeToast')) {
     setTimeout(() => {
       showToast(t('welcomeMsg.title'), t('welcomeMsg.subtitle'));
@@ -230,8 +173,11 @@ function execute_once_dom_loaded() {
   }
 
   if (configRead('reloadHomeOnStartup')) {
-    if (configRead('launchToOnStartup')) {
-      resolveCommand(JSON.parse(configRead('launchToOnStartup')));
+    const launchTo = configRead('launchToOnStartup');
+    if (launchTo) {
+      try {
+        resolveCommand(JSON.parse(launchTo));
+      } catch (e) { }
     } else {
       resolveCommand({
         signalAction: {
@@ -247,16 +193,15 @@ function execute_once_dom_loaded() {
   }
 
   // Fix UI issues, again. Love, Googol.
-
   if (configRead('enableFixedUI')) {
     try {
-      const observer = new MutationObserver((_, _2) => {
+      const observer = new MutationObserver(() => {
         const body = document.body;
-        if (body.classList.contains('app-quality-root')) {
+        if (body && body.classList.contains('app-quality-root')) {
           body.classList.remove('app-quality-root');
         }
       });
-      observer.observe(document.body, { attributes: true, childList: false, subtree: false });
+      observer.observe(document.body, { attributes: true, attributeFilter: ['class'], childList: false, subtree: false });
     } catch (e) { }
   }
 }

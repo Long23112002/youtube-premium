@@ -7,14 +7,6 @@
     },
     "settings": {
         "options": {
-            "socialMedia": {
-                "title": "Social Media Links",
-                "qrCodeScanMessage": "You can visit the {{name}} page by scanning the QR code below.",
-                "announcements": "Announcements",
-                "group": "Group",
-                "website": "Website",
-                "githubSponsors": "GitHub Sponsors"
-            },
             "adBlock": "Ad Block",
             "sponsorblock": {
                 "title": "SponsorBlock Settings",
@@ -62,7 +54,7 @@
                     "longPress": "Enable Long Press Actions",
                     "shorts": "Enable Shorts",
                     "videoPreviews": "Enable Video Previews",
-                    "ttWelcomeMsg": "Show TT Welcome Message",
+                    "ttWelcomeMsg": "Show Welcome Message",
                     "guestSignInReminder": "Show Guest Sign In Reminder",
                     "reloadHomeOnStartup": "Reload Home on Startup"
                 }
@@ -123,6 +115,16 @@
                 "title": "User Interface Settings",
                 "subtitle": "Customize the UI to your liking",
                 "options": {
+                    "theme": {
+                        "title": "Theme",
+                        "subtitle": "Choose a background theme for YouTube Premium",
+                        "options": {
+                            "default": "Default",
+                            "oledBlack": "OLED Pure Black",
+                            "midnightSlate": "Midnight Slate",
+                            "warmCinema": "Warm Cinema"
+                        }
+                    },
                     "hideWatchedVideos": {
                         "title": "Hide Watched Videos",
                         "options": {
@@ -183,7 +185,6 @@
                         "subscriptions": "Subscriptions",
                         "library": "Library",
                         "more": "More",
-                        "shorts": "Shorts",
                         "searchResults": "Search Results"
                     },
                     "sortSubscriptionsByAlphabet": "Sort Subscriptions Alphabetically",
@@ -199,41 +200,7 @@
                         }
                     },
                     "disableEnlargingThumbnails": "Disable Enlarged Thumbnails",
-                    "enableShrinkingThumbnails": "Enable Shrinked Thumbnails"
-                }
-            },
-            "updater": {
-                "title": "YouTube Premium Updater",
-                "menuSubtitle": "Manage YouTube Premium updates",
-                "versionSubtitle": "Current version: {{version}}",
-                "options": {
-                    "checkForUpdates": "Check for updates",
-                    "checkForUpdatesOnStartup": "Check for updates on startup"
-                },
-                "updateAvailable": {
-                    "title": "Update Available",
-                    "subtitle": "A new version of YouTube Premium is available: {{latestVersion}}, current: {{currentVersion}}"
-                },
-                "releaseDate": "Release Date: {{date}}",
-                "updateNow": {
-                    "title": "Update Now",
-                    "subtitle": "Click to download the latest version."
-                },
-                "remindLater": {
-                    "title": "Remind Me Later",
-                    "subtitle": "Check for updates later."
-                },
-                "upToDate": {
-                    "title": "YouTube Premium is up to date",
-                    "subtitle": "You are using the latest version ({{version}}) of YouTube Premium."
-                },
-                "checkFailed": {
-                    "title": "YouTube Premium update check failed",
-                    "subtitle": "Could not check for updates."
-                },
-                "downloading": {
-                    "title": "YouTube Premium Update",
-                    "subtitle": "Downloading update, please wait..."
+                    "enableShrinkingThumbnails": "Enable Smaller Thumbnails"
                 }
             }
         },
@@ -241,18 +208,6 @@
             "title": "YouTube Premium Settings",
             "madeByText": "Made by Nguyễn Hải Long with ❤️",
             "summary": "Open YouTube Premium Settings"
-        },
-        "supportTT": {
-            "title": "Support YouTube Premium",
-            "subtitle": "❤️ Show support for YouTube Premium and its development",
-            "content": {
-                "1": "If you enjoy using YouTube Premium and would like to support its development, consider the following:",
-                "2": "1. Star the GitHub repository to help increase its visibility.",
-                "3": "2. Share YouTube Premium with others.",
-                "4": "If you would like to contribute financially, consider donating:",
-                "5": "- Buy Me A Coffee: https://www.buymeacoffee.com/Nguyễn Hải Long (preferably)",
-                "6": "- GitHub Sponsors: https://github.com/sponsors/Nguyễn Hải Long"
-            }
         }
     },
     "welcomeMsg": {
@@ -288,7 +243,7 @@
         "pictureInPicture": "Picture in Picture",
         "previous": "Previous",
         "next": "Next",
-        "withYouTube Premium": "with YouTube Premium",
+        "withYouTubePremium": "with YouTube Premium",
         "share": {
             "title": "Share",
             "button": "Share",

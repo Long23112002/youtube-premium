@@ -53,7 +53,7 @@ const defaultConfig = {
   dimmingOpacity: 0.5,
   enablePaidPromotionOverlay: true,
   speedSettingsIncrement: 0.25,
-  videoPreferredCodec: 'any',
+  preferredVideoCodec: 'any',
   launchToOnStartup: null,
   reloadHomeOnStartup: true,
   disabledSidebarContents: [],
@@ -73,19 +73,41 @@ const defaultConfig = {
   hideRelatedVideosPlayer: false,
 };
 
+function cloneDefaultValue(val) {
+  if (Array.isArray(val)) return val.slice();
+  if (val && typeof val === 'object') return Object.assign({}, val);
+  return val;
+}
+
+function createDefaultConfig() {
+  const copy = {};
+  for (const k in defaultConfig) {
+    if (Object.prototype.hasOwnProperty.call(defaultConfig, k)) {
+      copy[k] = cloneDefaultValue(defaultConfig[k]);
+    }
+  }
+  return copy;
+}
+
 let localConfig;
 
 try {
-  localConfig = JSON.parse(window.localStorage[CONFIG_KEY]);
+  const raw = window.localStorage[CONFIG_KEY];
+  const parsed = raw ? JSON.parse(raw) : null;
+  if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+    localConfig = parsed;
+  } else {
+    localConfig = createDefaultConfig();
+  }
 } catch (err) {
   console.warn('Config read failed:', err);
-  localConfig = defaultConfig;
+  localConfig = createDefaultConfig();
 }
 
 export function configRead(key) {
   if (localConfig[key] === undefined) {
     console.warn('Populating key', key, 'with default value', defaultConfig[key]);
-    localConfig[key] = defaultConfig[key];
+    localConfig[key] = cloneDefaultValue(defaultConfig[key]);
   }
 
   return localConfig[key];
@@ -94,7 +116,11 @@ export function configRead(key) {
 export function configWrite(key, value) {
   console.info('Setting key', key, 'to', value);
   localConfig[key] = value;
-  window.localStorage[CONFIG_KEY] = JSON.stringify(localConfig);
+  try {
+    window.localStorage[CONFIG_KEY] = JSON.stringify(localConfig);
+  } catch (err) {
+    console.warn('Config write failed:', err);
+  }
   configChangeEmitter.dispatchEvent(new CustomEvent('configChange', { detail: { key, value } }));
 }
 

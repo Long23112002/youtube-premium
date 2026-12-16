@@ -3,16 +3,11 @@
         "Nguyễn Hải Long",
         "AppleSang"
     ],
+    "common": {
+        "back": "Quay lại"
+    },
     "settings": {
         "options": {
-            "socialMedia": {
-                "title": "Liên kết mạng xã hội",
-                "qrCodeScanMessage": "Bạn có thể truy cập {{name}} của YouTube Premium bằng cách quét mã QR bên dưới.",
-                "announcements": "Thông báo",
-                "group": "Nhóm",
-                "website": "Trang chủ",
-                "githubSponsors": "Tài trợ ở GitHub"
-            },
             "adBlock": "Chặn quảng cáo",
             "sponsorblock": {
                 "title": "Cài đặt SponsorBlock",
@@ -70,7 +65,7 @@
                 "options": {
                     "showLocalSubtitle": "Hiển thị phụ đề cục bộ",
                     "showHiddenSubtitles": "Hiển thị phụ đề bị ẩn",
-                    "persistCaptionStyle": "Remember Caption Style"
+                    "persistCaptionStyle": "Ghi nhớ kiểu phụ đề"
                 }
             },
             "videoPlayer": {
@@ -111,10 +106,26 @@
                     "hideRelatedVideosPlayer": "Ẩn những video có liên quan"
                 }
             },
+            "time": {
+                "second": "{{count}} giây",
+                "seconds": "{{count}} giây",
+                "minute": "{{count}} phút",
+                "minutes": "{{count}} phút"
+            },
             "uiSettings": {
                 "title": "Cài đặt giao diện người dùng",
                 "subtitle": "Tùy chỉnh giao diện theo ý thích của bạn",
                 "options": {
+                    "theme": {
+                        "title": "Chủ đề giao diện",
+                        "subtitle": "Chọn màu nền cho YouTube Premium",
+                        "options": {
+                            "default": "Mặc định",
+                            "oledBlack": "Đen thuần OLED",
+                            "midnightSlate": "Xanh đêm (Midnight Slate)",
+                            "warmCinema": "Rạp chiếu ấm (Warm Cinema)"
+                        }
+                    },
                     "hideWatchedVideos": {
                         "title": "Ẩn video đã xem",
                         "options": {
@@ -144,21 +155,23 @@
                         "title": "Ẩn mục trên thanh điều hướng",
                         "subtitle": "Chọn các mục dưới đây để ẩn ở trên thanh điều hướng"
                     },
+                    "sortSidebarContents": {
+                        "title": "Sắp xếp các mục ở thanh điều hướng",
+                        "subtitle": "Di chuyển các mục theo sở thích của bạn",
+                        "moveUp": {
+                            "title": "Đi lên",
+                            "subtitle": "Cho mục này đi lên ở trong thanh điều hướng"
+                        },
+                        "moveDown": {
+                            "title": "Hạ xuống",
+                            "subtitle": "Cho mục này hạ xuống ở trong thanh điều hướng"
+                        },
+                        "addToSidebar": "Thêm kênh vào thanh điều hướng",
+                        "removeFromSidebar": "Xoá kênh khỏi thanh điều hướng"
+                    },
                     "launchToOnStartup": {
                         "title": "Trang khởi động",
                         "subtitle": "Chọn trang mặc định mà YouTube Premium sẽ mở khi khởi động"
-                    },
-                    "sortSubscriptionsByAlphabet": "Sắp xếp các kênh đăng ký theo bảng chữ cái",
-                    "disableChannelsOnSidebar": "Ẩn kênh khỏi thanh điều hướng",
-                    "clock": {
-                        "title": "Đồng hồ",
-                        "subtitle": "Hiển thị đồng hồ trên màn hình",
-                        "options": {
-                            "enableClock": "Hiển thị đồng hồ",
-                            "isClock12HourFormat": "Sử dụng dịnh dạng đồng hồ 12H",
-                            "clockShowSeconds": "Hiển thị số giây",
-                            "clockHideWhenVideoPlaying": "Ẩn đồng hồ khi video đang phát"
-                        }
                     },
                     "categories": {
                         "search": "Tìm kiếm",
@@ -173,84 +186,29 @@
                         "subscriptions": "Kênh đăng ký",
                         "library": "Thư viện",
                         "more": "Xem thêm",
-                        "shorts": "Shorts",
                         "searchResults": "Kết quả tìm kiếm"
                     },
+                    "sortSubscriptionsByAlphabet": "Sắp xếp các kênh đăng ký theo bảng chữ cái",
+                    "disableChannelsOnSidebar": "Ẩn kênh khỏi thanh điều hướng",
+                    "clock": {
+                        "title": "Đồng hồ",
+                        "subtitle": "Hiển thị đồng hồ trên màn hình",
+                        "options": {
+                            "enableClock": "Hiển thị đồng hồ",
+                            "isClock12HourFormat": "Sử dụng định dạng đồng hồ 12H",
+                            "clockShowSeconds": "Hiển thị số giây",
+                            "clockHideWhenVideoPlaying": "Ẩn đồng hồ khi video đang phát"
+                        }
+                    },
                     "disableEnlargingThumbnails": "Tắt phóng to hình thu nhỏ",
-                    "enableShrinkingThumbnails": "Bật thu nhỏ hình thu nhỏ",
-                    "sortSidebarContents": {
-                        "title": "Sắp xếp các mục ở thanh điều hướng",
-                        "subtitle": "Di chuyển các mục theo sở thích của bạn",
-                        "moveUp": {
-                            "title": "Đi lên",
-                            "subtitle": "Cho mục này đi lên ở trong thanh điều hướng"
-                        },
-                        "moveDown": {
-                            "title": "Hạ xuống",
-                            "subtitle": "Cho mục này hạ xuống ở trong thanh điều hướng"
-                        },
-                        "addToSidebar": "Thêm kênh vào thanh điều hướng",
-                        "removeFromSidebar": "Xoá kênh khỏi thanh điều hướng"
-                    }
+                    "enableShrinkingThumbnails": "Thu nhỏ hình thu nhỏ"
                 }
-            },
-            "updater": {
-                "title": "Trình cập nhật YouTube Premium",
-                "menuSubtitle": "Quản lý các bản cập nhật YouTube Premium",
-                "versionSubtitle": "Phiên bản hiện tại: {{version}}",
-                "options": {
-                    "checkForUpdates": "Kiểm tra cập nhật",
-                    "checkForUpdatesOnStartup": "Kiểm tra cập nhật khi khởi động"
-                },
-                "updateAvailable": {
-                    "title": "Có bản cập nhất mới",
-                    "subtitle": "Có một phiên bản mới của YouTube Premium là: {{latestVersion}}, hiện tại đang là: {{currentVersion}}"
-                },
-                "releaseDate": "Ra mắt vào ngày: {{date}}",
-                "updateNow": {
-                    "title": "Cập nhật ngay",
-                    "subtitle": "Bấm vào để tải phiên bản mới nhất."
-                },
-                "remindLater": {
-                    "title": "Nhắc tôi sau",
-                    "subtitle": "Tôi biết rồi, tôi sẽ quay lại cập nhật sau."
-                },
-                "upToDate": {
-                    "title": "YouTube Premium đang ở phiên bản mới nhất",
-                    "subtitle": "Bạn đang sử dụng phiên bản ({{version}}) của YouTube Premium."
-                },
-                "checkFailed": {
-                    "title": "YouTube Premium không thể cập nhật được",
-                    "subtitle": "Không thể kiểm tra phiên bản mới nhất."
-                },
-                "downloading": {
-                    "title": "YouTube Premium đang cập nhật",
-                    "subtitle": "Đang tải phiên bản mới về, chờ tí xíu nhé..."
-                }
-            },
-            "time": {
-                "second": "{{count}} giây",
-                "seconds": "{{count}} giây",
-                "minute": "{{count}} phút",
-                "minutes": "{{count}} phút"
             }
         },
         "ttSettings": {
             "title": "Cài đặt YouTube Premium",
             "madeByText": "Được tạo bởi Nguyễn Hải Long ❤️",
             "summary": "Mở Cài đặt YouTube Premium"
-        },
-        "supportTT": {
-            "title": "Ủng hộ YouTube Premium",
-            "subtitle": "❤️ Thể hiện sự ủng hộ dành cho YouTube Premium và đội ngũ phát triển!",
-            "content": {
-                "1": "Nếu bạn thích sử dụng YouTube Premium và muốn ủng hộ đội ngũ phát triển dự án này, hãy:",
-                "2": "1. Tặng sao (Star) cho dự án ở trên GitHub để giúp dự án phổ biến hơn.",
-                "3": "2. Chia sẻ YouTube Premium với mọi người.",
-                "4": "Nếu bạn muốn quyên góp:",
-                "5": "- Buy Me A Coffee: https://www.buymeacoffee.com/Nguyễn Hải Long (ưu tiên)",
-                "6": "- GitHub Sponsors: https://github.com/sponsors/Nguyễn Hải Long"
-            }
         }
     },
     "welcomeMsg": {
@@ -286,7 +244,7 @@
         "pictureInPicture": "Picture-in-Picture",
         "previous": "Trước",
         "next": "Tiếp",
-        "withYouTube Premium": "với YouTube Premium",
+        "withYouTubePremium": "với YouTube Premium",
         "share": {
             "title": "Chia sẻ",
             "button": "Chia sẻ",
@@ -294,40 +252,37 @@
         },
         "screenOff": "Tắt màn hình",
         "chapters": {
-            "title": "Chapters",
-            "enterNudge": "To view chapters, press the up arrow button",
-            "navNudge": "Navigate between chapters",
-            "navNudgeA11y": "Press the left or right arrow button to navigate between chapters"
+            "title": "Chương",
+            "enterNudge": "Để xem các chương, hãy nhấn phím mũi tên lên",
+            "navNudge": "Di chuyển giữa các chương",
+            "navNudgeA11y": "Nhấn phím mũi tên trái hoặc phải để di chuyển giữa các chương"
         },
         "queue": {
-            "title": "Queued Videos",
-            "clear": "Clear Queue"
+            "title": "Danh sách chờ phát",
+            "clear": "Xóa hàng chờ"
         },
         "subtitles": {
-            "otherLanguages": "Other Languages"
+            "otherLanguages": "Ngôn ngữ khác"
         }
-    },
-    "toasts": {
-        "videoAddedToQueue": "Đã thêm video vào hàng chờ.",
-        "videoQueueCleared": "Hàng chờ đã được dọn sạch.",
-        "sidebarContentsUpdated": {
-            "title": "Thanh điều hướng đã được cập nhật",
-            "subtitle": "Các mục ở thanh điều hướng đã được tải lại."
-        },
-        "feedbackSent": "Đã gửi phản hồi."
     },
     "videoMenu": {
         "notInterested": "Không quan tâm lắm",
         "dontRecommendChannel": "Không đề xuất kênh này nữa",
-        "play": "Play",
-        "saveToWatchLater": "Save to Watch Later",
-        "removeFromWatchLater": "Remove from Watch Later",
-        "saveToPlaylist": "Save to Playlist",
-        "addToQueue": "Add to Queue",
-        "goToChannel": "Go To Channel",
-        "videoOptions": "Video options"
+        "play": "Phát",
+        "saveToWatchLater": "Lưu vào Xem sau",
+        "removeFromWatchLater": "Xóa khỏi Xem sau",
+        "saveToPlaylist": "Lưu vào danh sách phát",
+        "addToQueue": "Thêm vào hàng chờ",
+        "goToChannel": "Đi tới kênh",
+        "videoOptions": "Tùy chọn video"
     },
-    "common": {
-        "back": "Back"
+    "toasts": {
+        "videoAddedToQueue": "Đã thêm video vào hàng chờ.",
+        "videoQueueCleared": "Hàng chờ đã được dọn sạch.",
+        "feedbackSent": "Đã gửi phản hồi.",
+        "sidebarContentsUpdated": {
+            "title": "Thanh điều hướng đã được cập nhật",
+            "subtitle": "Các mục ở thanh điều hướng đã được tải lại."
+        }
     }
 }
