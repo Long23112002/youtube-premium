@@ -17,3 +17,7 @@ web-cli_Tizen_SDK_10.0_usa_macos-64.bin
 *.pri
 *.crt
 *.key
+installers/*.exe
+installers/*.msi
+installers/*.bin
+installers/*.zip

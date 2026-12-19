@@ -39,13 +39,14 @@
    ```bat
    git pull
    ```
-2. **Chạy cài đặt tự động 1-Click:** Nhấn đúp chuột vào file **`setup-windows.bat`** ở thư mục gốc dự án (hoặc chạy `npm run setup:win`). Script sẽ tự động:
-   - Kiểm tra & cài **Node.js LTS (>= 18)** qua `winget` (nếu thiếu) và làm mới `PATH`.
-   - Kiểm tra & tải/cài **Tizen Studio Web CLI** vào `C:\tizen-studio`, sau đó chạy `node scripts/install-tizen-cert.js` để tự cài **Certificate Manager**, **Samsung Certificate Extension**, **TV Extensions** và **SDB**.
+2. **Chạy cài đặt tự động hoàn toàn (Zero-Prompt):** Nhấn đúp chuột vào file **`setup-windows.bat`** ở thư mục gốc dự án (hoặc chạy `npm run setup:win`). Script chạy **100% tự động không cần bấm chọn**:
+   - Tự kiểm tra & cài **Node.js LTS (>= 18)** (ưu tiên file `.msi` trong `installers/`, sau đó `winget --silent`, cuối cùng tự tải `node-v22-x64.msi` từ GitHub Release mirror / `nodejs.org` kèm kiểm tra SHA-256) và làm mới `PATH`. Tự cài thêm Git nếu thiếu và có `winget`.
+   - Tự tìm/tải & cài **Tizen Studio Web CLI** vào `C:\tizen-studio` (ưu tiên file sẵn trong `installers/` → GitHub Release mirror `windows-tools` → CDN chính thức `download.tizen.org`), sau đó chạy `node scripts/install-tizen-cert.js` để tự cài **Certificate Manager**, **Samsung Certificate Extension**, **TV Extensions** và **SDB**.
    - Cài đặt thư viện trong `mods/`, `service/`, `standalone/service/`.
-   - Kiểm tra **Samsung Certificate Profile** và hướng dẫn tạo chứng chỉ nếu chưa có.
-   - Build sẵn gói test cục bộ (`npm run build:mods` + `standalone/service`) và khởi động **Local Control Center** tại `http://127.0.0.1:8188`.
-   - *(Hỗ trợ các cờ tùy chọn cho PowerShell: `-SkipTizen`, `-SkipBuild`, `-NoLaunch`, `-CertOnly`.)*
+   - Kiểm tra **Samsung Certificate Profile** và tự động mở **Certificate Manager** nếu chưa có chứng chỉ đầy đủ.
+   - Build sẵn gói test cục bộ (`npm run build:mods` + `service` + `standalone/service`) và tự khởi động **Local Control Center** tại `http://127.0.0.1:8188`.
+   - *(Lưu ý: do GitHub giới hạn 100 MB/file nên không thể commit trực tiếp file `.exe` 356 MB vào `.git`. Bạn có thể vào tab **Actions → Publish Windows Tools Release → Run workflow** để mirror sẵn bộ cài Windows lên GitHub Releases của repo, hoặc chép sẵn file `.exe`/`.msi` vào thư mục `installers/` để cài offline — xem `installers/README.md`.)*
+   - *(Các cờ tùy chọn cho PowerShell: `-Interactive` để hiện menu hỏi từng bước, `-SkipTizen`, `-SkipBuild`, `-NoLaunch`, `-CertOnly`.)*
 3. **Các lần mở sau:** Chỉ cần nhấn đúp chuột vào **`start-windows.bat`** để mở ngay **Local Control Center** (`http://127.0.0.1:8188`).
 
 ### Lấy DUID TV & Tạo Samsung Certificate Profile (Windows / macOS / Linux)

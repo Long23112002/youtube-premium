@@ -1,0 +1,69 @@
+name: Publish Windows Tools Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tizen_url:
+        description: "Direct URL to Tizen Studio Web CLI Windows 64-bit installer (.exe)"
+        required: false
+        default: "https://download.tizen.org/sdk/Installer/tizen-sdk_10.0/web-cli_Tizen_SDK_10.0_windows-64.exe"
+      release_tag:
+        description: "GitHub Release tag to create/update"
+        required: false
+        default: "windows-tools"
+
+permissions:
+  contents: write
+
+jobs:
+  mirror-windows-tools:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Tizen Studio Web CLI & Node.js 22 LTS Windows installers
+        env:
+          TIZEN_URL: ${{ inputs.tizen_url }}
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          cd artifacts
+
+          echo "==> Downloading Tizen Studio Web CLI for Windows..."
+          curl -fL --retry 3 --connect-timeout 20 -o web-cli_Tizen_SDK_10.0_windows-64.exe "$TIZEN_URL"
+          ls -lh web-cli_Tizen_SDK_10.0_windows-64.exe
+
+          echo "==> Resolving latest Node.js 22 LTS Windows x64 MSI..."
+          NODE_LINE="$(curl -fsSL https://nodejs.org/dist/latest-v22.x/SHASUMS256.txt | grep 'node-v22\..*-x64\.msi$' | head -n 1)"
+          NODE_SHA="$(echo "$NODE_LINE" | awk '{print $1}')"
+          NODE_FILE="$(echo "$NODE_LINE" | awk '{print $2}')"
+          echo "Downloading ${NODE_FILE} (sha256: ${NODE_SHA})"
+          curl -fL --retry 3 --connect-timeout 20 -o node-v22-x64.msi "https://nodejs.org/dist/latest-v22.x/${NODE_FILE}"
+          echo "${NODE_SHA}  node-v22-x64.msi" | sha256sum -c -
+          ls -lh node-v22-x64.msi
+
+          sha256sum web-cli_Tizen_SDK_10.0_windows-64.exe node-v22-x64.msi > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            echo "==> Updating existing release '$TAG'..."
+            gh release upload "$TAG" \
+              artifacts/web-cli_Tizen_SDK_10.0_windows-64.exe \
+              artifacts/node-v22-x64.msi \
+              artifacts/SHA256SUMS.txt \
+              --clobber --repo "$REPO"
+          else
+            echo "==> Creating release '$TAG'..."
+            gh release create "$TAG" \
+              artifacts/web-cli_Tizen_SDK_10.0_windows-64.exe \
+              artifacts/node-v22-x64.msi \
+              artifacts/SHA256SUMS.txt \
+              --repo "$REPO" \
+              --title "Windows Offline Installer Tools" \
+              --notes "Mirrored Windows 64-bit installers (Tizen Studio Web CLI + Node.js 22 LTS MSI) used automatically by setup-windows.bat."
+          fi
